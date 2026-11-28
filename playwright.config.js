@@ -19,5 +19,8 @@ export default defineConfig({
       testMatch: /(pagina|riso|guia)\.spec\.js/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
     },
+    // la web de la guia i la pàgina de proves, també en Safari d'iPhone i en Firefox
+    { name: 'iphone', testMatch: /(pagina|guia)\.spec\.js/, use: { ...devices['iPhone 13'] } },
+    { name: 'firefox', testMatch: /(pagina|guia)\.spec\.js/, use: { ...devices['Desktop Firefox'] } },
   ],
 });

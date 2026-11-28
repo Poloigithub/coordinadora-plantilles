@@ -8,6 +8,7 @@ import shutil
 from PIL import Image
 
 Image.open('captures/og-2x.png').convert('RGB').resize((1200, 630), Image.LANCZOS).save('public/og-image.png', optimize=True)
+Image.open('captures/og-guia-2x.png').convert('RGB').resize((1200, 630), Image.LANCZOS).save('public/og-guia.png', optimize=True)
 
 ico = [Image.open(f'captures/icona-g-{m}.png').convert('RGBA') for m in (16, 32, 48)]
 ico[2].save('public/favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)], append_images=ico[:2])

@@ -13,9 +13,13 @@ test('la guia carrega, dibuixa les peces i no té scroll horitzontal', async ({ 
   expect(await page.locator('#temes-peces .peca svg').count()).toBe(4);
   expect(await page.locator('#us-xerrada svg, #us-convocatoria svg').count()).toBe(2);
   expect(await page.locator('.comp-peca svg').count()).toBe(4);
-  // els coloms tenen màscara (no s'ha perdut la ruta)
-  const mascares = await page.locator('.ocell').evaluateAll((els) => els.map((e) => getComputedStyle(e).maskImage || getComputedStyle(e).webkitMaskImage));
-  expect(mascares.every((m) => m && m.startsWith('url('))).toBe(true);
+  // totes les fotos de coloms són imatges normals i s'han carregat (cap no queda buida)
+  const ocells = page.locator('img.ocell');
+  expect(await ocells.count()).toBe(10);
+  // (no són «lazy»: es carreguen totes encara que no es vegen; no cal fer scroll fins a elles)
+  await expect
+    .poll(() => ocells.evaluateAll((is) => is.filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.getAttribute('src'))))
+    .toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: `captures/guia/inici-${info.project.name}.png` });
 });
@@ -32,12 +36,13 @@ test('descàrregues: el PDF i el ZIP dels logotips existeixen', async ({ page, r
   await expect(page.getByRole('link', { name: /Fes un cartell/ })).toHaveAttribute('href', './');
 });
 
-test('copiar un color i provar un titular', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('copiar un color i provar un titular', async ({ page, context, browserName }) => {
+  // el permís del porta-retalls només existeix en Chromium; en els altres, el missatge mostra el codi igualment
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('./guia.html');
   await page.waitForFunction(() => window.__guia?.llesta === true);
   await page.getByRole('button', { name: /Blau marí/ }).click();
-  await expect(page.locator('#toast')).toHaveText('Copiat #1D1E5E');
+  await expect(page.locator('#toast')).toHaveText(/#1D1E5E$/);
   await page.getByLabel(/Prova-ho/).fill('Prou *desnonaments*');
   await expect(page.locator('#prova-sortida .banda-g')).toHaveText('desnonaments');
 });
@@ -51,8 +56,8 @@ test('amb moviment reduït, tot és visible i quiet', async ({ browser }) => {
   await page.waitForTimeout(300);
   const opacitat = await page.locator('.revela').first().evaluate((e) => getComputedStyle(e).opacity);
   expect(opacitat).toBe('1');
-  const anim = await page.locator('.cinta-dins').evaluate((e) => getComputedStyle(e).animationName);
-  expect(anim).toBe('none');
+  const vol = await page.locator('.colom-vol').evaluate((e) => getComputedStyle(e).animationName);
+  expect(vol).toBe('none');
   await ctx.close();
 });
 

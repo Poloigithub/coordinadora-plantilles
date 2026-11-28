@@ -1,5 +1,5 @@
-// Web de la guia d'estil: peces vives dibuixades amb el motor de l'editor, parallax, registre desplaçat
-// de dues tintes, aparicions en fer scroll i el provador de titulars.
+// Web de la guia d'estil: peces vives dibuixades amb el motor de l'editor, parallax, aparicions en fer
+// scroll i el provador de titulars.
 import { carregaFonts } from './core/fonts.js';
 import { renderitza } from './core/render.js';
 import { estableixLlengua } from './core/text.js';
@@ -15,18 +15,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// ---------- Coloms com a màscara ----------
-// La ruta va en la variable --img de l'HTML; un url() dins d'una variable CSS es resol des del full
-// d'estil (assets/), no des de la pàgina. Per això posem la màscara ací, amb l'adreça absoluta.
-for (const o of $$('.ocell')) {
-  const m = /url\((['"]?)(.+?)\1\)/.exec(o.style.getPropertyValue('--img'));
-  if (!m) continue;
-  const url = `url("${new URL(m[2], document.baseURI).href}")`;
-  o.style.webkitMaskImage = url;
-  o.style.maskImage = url;
-}
-
-// ---------- Logo de la portada (dues tintes en registre desplaçat) ----------
+// ---------- Logo de la portada ----------
 function logoSvg(svg, color) {
   const [x, y, w, h] = LOGO_D.viewBox;
   svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
@@ -34,18 +23,7 @@ function logoSvg(svg, color) {
     .map((c) => `<path d="${c.d}" fill="${color}"${c.regla ? ` fill-rule="${c.regla}"` : ''}${c.transform ? ` transform="${c.transform}"` : ''}/>`)
     .join('');
 }
-logoSvg($('#logo-hero-crema'), PALETA.crema);
 logoSvg($('#logo-hero-blau'), PALETA.blau);
-
-if (!quiet) {
-  const logo = $('.g-hero-logo');
-  addEventListener('pointermove', (e) => {
-    const dx = (e.clientX / innerWidth - 0.5) * 18;
-    const dy = (e.clientY / innerHeight - 0.5) * 14;
-    logo.style.setProperty('--dx', `${dx.toFixed(1)}px`);
-    logo.style.setProperty('--dy', `${dy.toFixed(1)}px`);
-  });
-}
 
 // ---------- Navegació: apareix en deixar la portada i marca la secció actual ----------
 const nav = $('.g-nav');
