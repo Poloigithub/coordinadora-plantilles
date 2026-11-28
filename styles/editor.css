@@ -991,3 +991,22 @@ input:focus-visible {
     width: 300px;
   }
 }
+
+.enllac-guia {
+  color: var(--paper);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  background: var(--ground);
+  color: var(--ink);
+  padding: 6px 12px;
+  transform: rotate(-2deg);
+  white-space: nowrap;
+}
+
+.enllac-guia:focus-visible {
+  outline: 3px dashed var(--paper);
+  outline-offset: 3px;
+}
