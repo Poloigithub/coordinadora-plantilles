@@ -1,23 +1,150 @@
 // Línia gràfica de la Coordinadora Llibertària de Castelló.
-// Risografia a dues tintes amb un punt constructivista: una sola tinta sobre un fons pla.
+// Paleta tancada de quatre colors i tres temes. Les plantilles només llegeixen tokens de tema:
+// cap color escrit a mà fora d'este fitxer.
 
 export const PALETA = {
-  ground: [
-    { id: 'roig', nom: { va: 'Roig', es: 'Rojo' }, hex: '#E63A2E' },
-    { id: 'taronja', nom: { va: 'Taronja', es: 'Naranja' }, hex: '#F26B3A' },
-    { id: 'groc', nom: { va: 'Groc', es: 'Amarillo' }, hex: '#F2C230' },
-  ],
-  ink: [
-    { id: 'blau', nom: { va: 'Blau marí', es: 'Azul marino' }, hex: '#1D1E5E' },
-    { id: 'negre', nom: { va: 'Negre', es: 'Negro' }, hex: '#111111' },
-  ],
-  paper: { id: 'crema', hex: '#F1ECE2' },
+  roig: '#E63A2E',
+  blau: '#1D1E5E',
+  blanc: '#FFFFFF',
+  crema: '#F1ECE2',
 };
 
-export const PER_DEFECTE = { ground: 'roig', ink: 'blau' };
+// El negre només existeix en la versió B/N per a fotocopiar.
+const NEGRE = '#000000';
+const BLANC_BN = '#FFFFFF';
 
-// Versió B/N per a fotocopiar.
-export const BN = { ground: '#FFFFFF', ink: '#000000', paper: '#FFFFFF' };
+/**
+ * Rols de color de cada peça:
+ *  ground   fons general          ink       tinta principal (titulars, text, signatura)
+ *  paper    paper (crema o blanc: no es combinen en la mateixa peça)
+ *  bandBg/bandFg    banda invertida        box1Bg/box1Fg   caixa 1
+ *  box2Bg/box2Fg/box2Border   caixa 2      bars      franges laterals
+ *  accent/accentFg  adhesiu i accents      photoInk  tinta de la foto en riso i les il·lustracions
+ *  flagRed  tela roja de les banderes      flagOutline  contorn de les teles (null = sense)
+ *  halftone trama de mig to de fons
+ */
+function temaRoig() {
+  const { roig, blau, crema } = PALETA;
+  return {
+    id: 'roig',
+    ground: roig,
+    ink: blau,
+    paper: crema,
+    bandBg: blau,
+    bandFg: roig,
+    box1Bg: blau,
+    box1Fg: crema,
+    box2Bg: crema,
+    box2Fg: blau,
+    box2Border: blau,
+    bars: blau,
+    accent: blau,
+    accentFg: roig,
+    photoInk: blau,
+    flagRed: roig,
+    flagOutline: blau, // banderes roges sobre fons roig: sempre amb contorn
+    halftone: blau,
+  };
+}
+
+function temaInvertit(paperId = 'crema') {
+  const { roig, blau } = PALETA;
+  const paper = PALETA[paperId === 'blanc' ? 'blanc' : 'crema'];
+  return {
+    id: 'invertit',
+    ground: blau,
+    ink: paper,
+    paper,
+    bandBg: paper,
+    bandFg: blau,
+    box1Bg: paper,
+    box1Fg: blau,
+    box2Bg: blau,
+    box2Fg: paper,
+    box2Border: paper,
+    bars: paper,
+    accent: paper,
+    accentFg: blau,
+    photoInk: paper,
+    flagRed: roig, // les teles roges es mantenen roges
+    flagOutline: null,
+    halftone: paper,
+  };
+}
+
+function temaBlanc() {
+  const { roig, blau, blanc } = PALETA;
+  return {
+    id: 'blanc',
+    ground: blanc,
+    ink: blau,
+    paper: blanc, // en este tema no s'usa el crema
+    bandBg: roig,
+    bandFg: blanc,
+    box1Bg: blau,
+    box1Fg: blanc,
+    box2Bg: roig,
+    box2Fg: blanc,
+    box2Border: roig,
+    bars: roig,
+    accent: roig,
+    accentFg: blanc,
+    photoInk: blau,
+    flagRed: roig,
+    flagOutline: null,
+    halftone: roig, // el roig només en detalls
+    limitRoig: 0.25, // el roig no pot passar del 25% de la superfície
+  };
+}
+
+export const TEMES = [
+  { id: 'roig', nom: { va: 'Roig', es: 'Rojo' }, crea: temaRoig },
+  { id: 'invertit', nom: { va: 'Invertit', es: 'Invertido' }, crea: temaInvertit, variantPaper: true },
+  { id: 'blanc', nom: { va: 'Blanc', es: 'Blanco' }, crea: temaBlanc },
+];
+
+export const PER_DEFECTE = { tema: 'roig', paper: 'crema', bn: false };
+
+/** Versió B/N per a fotocopiar, igual per a tots els temes: tintes → negre, fons i paper → blanc. */
+function aBn(t) {
+  const K = NEGRE;
+  const W = BLANC_BN;
+  return {
+    ...t,
+    ground: W,
+    ink: K,
+    paper: W,
+    bandBg: K,
+    bandFg: W,
+    box1Bg: K,
+    box1Fg: W,
+    box2Bg: W,
+    box2Fg: K,
+    box2Border: K,
+    bars: K,
+    accent: K,
+    accentFg: W,
+    photoInk: K,
+    flagRed: 'url(#ratlles-bn)', // les teles roges passen a ratlles perquè es distingisquen
+    flagOutline: K,
+    halftone: K,
+    limitRoig: undefined,
+    bn: true,
+  };
+}
+
+/** Tokens del tema. `paper` només afecta el tema invertit (crema/blanc). */
+export function tema({ tema: id = PER_DEFECTE.tema, paper = PER_DEFECTE.paper, bn = false } = {}) {
+  const def = TEMES.find((t) => t.id === id) ?? TEMES[0];
+  const t = { ...def.crea(paper), bn: false };
+  return bn ? aBn(t) : t;
+}
+
+/** Definicions SVG que necessita el tema (la trama de ratlles del B/N). */
+export function defsTema(t) {
+  if (!t.bn) return '';
+  return `<defs><pattern id="ratlles-bn" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect width="8" height="8" fill="${BLANC_BN}"/><rect width="4" height="8" fill="${NEGRE}"/></pattern></defs>`;
+}
 
 export const TIPO = {
   familia: 'Archivo',
@@ -42,7 +169,7 @@ export function contrast(a, b) {
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
-// Política acordada: 3:1 per a text gran, 4,5:1 per a text xicotet.
+// Política acordada: 4,5:1 per a text xicotet, 3:1 per a text gran.
 // «Gran» = cos ≥ 3% de l'ample del format (≈24 px en A4, ≈32 px a 1080) i pes ≥ 800.
 export const CONTRAST_GRAN = 3;
 export const CONTRAST_XICOTET = 4.5;
@@ -52,21 +179,17 @@ export function esTextGran(midaPx, ampleFormat, pes = 900) {
   return pes >= 800 && midaPx >= ampleFormat * TEXT_GRAN_RATI;
 }
 
-/** Combinacions fons/tinta que s'ofereixen. `xicotet` indica si permeten text xicotet directament sobre el fons. */
-export function combinacions() {
-  const out = [];
-  for (const g of PALETA.ground) {
-    for (const i of PALETA.ink) {
-      const r = contrast(g.hex, i.hex);
-      if (r >= CONTRAST_GRAN) out.push({ ground: g.id, ink: i.id, ratio: r, xicotet: r >= CONTRAST_XICOTET });
-    }
-  }
-  return out;
+export function contrastMinim(midaPx, ampleFormat, pes) {
+  return esTextGran(midaPx, ampleFormat, pes) ? CONTRAST_GRAN : CONTRAST_XICOTET;
 }
 
-export function colors(ground = PER_DEFECTE.ground, ink = PER_DEFECTE.ink, bn = false) {
-  if (bn) return { ...BN, bn: true };
-  const g = PALETA.ground.find((c) => c.id === ground) ?? PALETA.ground[0];
-  const i = PALETA.ink.find((c) => c.id === ink) ?? PALETA.ink[0];
-  return { ground: g.hex, ink: i.hex, paper: PALETA.paper.hex, bn: false };
+/**
+ * Mida mínima d'un text segons el contrast real de la parella: si no arriba a 4,5:1,
+ * el text ha de ser «gran» (≥ 3% de l'ample, pes ≥ 800) perquè valga el 3:1.
+ */
+export function midaMinimaText(fg, bg, format, midaMinima = format.midaMinima) {
+  if (fg.startsWith('url(') || bg.startsWith('url(')) return midaMinima;
+  const r = contrast(fg, bg);
+  if (r >= CONTRAST_XICOTET) return midaMinima;
+  return Math.max(midaMinima, Math.ceil(format.w * TEXT_GRAN_RATI));
 }

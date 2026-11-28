@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Foto en riso</title>
+    <meta name="description" content="Prova de la foto en riso de l'editor de plantilles de la Coordinadora Llibertària de Castelló." />
+    <link rel="stylesheet" href="./styles/editor.css" />
+  </head>
+  <body>
+    <header class="capcalera">
+      <h1>Foto en riso</h1>
+      <p class="estat" id="estat" role="status">Carregant les fonts…</p>
+    </header>
+    <main class="riso">
+      <section class="riso-previ" aria-label="Previsualització">
+        <div class="formats" role="group" aria-label="Format" id="formats"></div>
+        <div class="previ" id="previ"></div>
+        <p class="avisos" id="avisos"></p>
+      </section>
+      <section class="riso-form" aria-label="Opcions">
+        <div id="selector-tema"></div>
+        <div id="camp-foto"></div>
+      </section>
+    </main>
+    <footer class="peu">
+      El retall del fons usa <a href="https://github.com/imgly/background-removal-js">@imgly/background-removal</a> (AGPL-3.0).
+      La foto no ix del teu dispositiu. <a href="https://github.com/Poloigithub/coordinadora-plantilles">Codi font</a> (AGPL-3.0).
+    </footer>
+    <script type="module" src="./src/prova-riso.js"></script>
+  </body>
+</html>

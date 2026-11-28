@@ -109,8 +109,11 @@ export function partix(text, { ampleMax, mida, pes = 600, espaiat = 0 }) {
   return linies;
 }
 
-/** Element <text> amb l'espaiat en px (svg2pdf no entén `em`). `y` és la línia base. */
-export function text(x, y, contingut, { pes = 900, mida, espaiat = 0, color, ancora = 'start', extra = {} } = {}) {
+/**
+ * Element <text> amb l'espaiat en px (svg2pdf no entén `em`). `y` és la línia base.
+ * `sobre` és el color del que hi ha davall: el guardem en `data-sobre` per a comprovar el contrast.
+ */
+export function text(x, y, contingut, { pes = 900, mida, espaiat = 0, color, sobre, ancora = 'start', extra = {} } = {}) {
   return el(
     'text',
     {
@@ -122,6 +125,7 @@ export function text(x, y, contingut, { pes = 900, mida, espaiat = 0, color, anc
       'letter-spacing': espaiat ? +(espaiat * mida).toFixed(2) : undefined,
       'text-anchor': ancora === 'start' ? undefined : ancora,
       fill: color,
+      'data-sobre': sobre,
       ...extra,
     },
     esc(contingut),

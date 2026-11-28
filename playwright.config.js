@@ -13,11 +13,11 @@ export default defineConfig({
   },
   projects: [
     { name: 'unitat', testMatch: /unitat\.spec\.js/ },
-    { name: 'escriptori', testMatch: /(captures|pagina)\.spec\.js/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'escriptori', testMatch: /(captures|pagina|temes|riso)\.spec\.js/, use: { ...devices['Desktop Chrome'] } },
     {
       name: 'mobil',
-      testMatch: /pagina\.spec\.js/,
-      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+      testMatch: /(pagina|riso)\.spec\.js/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
     },
   ],
 });

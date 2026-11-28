@@ -1,0 +1,108 @@
+// Etapa B: trama de punts a la resolució de destinació.
+// La trama es calcula sobre la graella de píxels del cartell (no de la foto): els punts queden
+// sempre a l'angle triat respecte del paper, encara que la foto es gire o s'escale, com en una riso.
+
+/** Matriu afí [a, b, c, d, e, f]: x' = a·x + c·y + e, y' = b·x + d·y + f */
+export const multiplica = (m, n) => [
+  m[0] * n[0] + m[2] * n[1],
+  m[1] * n[0] + m[3] * n[1],
+  m[0] * n[2] + m[2] * n[3],
+  m[1] * n[2] + m[3] * n[3],
+  m[0] * n[4] + m[2] * n[5] + m[4],
+  m[1] * n[4] + m[3] * n[5] + m[5],
+];
+export function inversa([a, b, c, d, e, f]) {
+  const det = a * d - b * c;
+  return [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det];
+}
+export const trasllada = (x, y) => [1, 0, 0, 1, x, y];
+export const escala = (s) => [s, 0, 0, s, 0, 0];
+export const gira = (graus) => {
+  const r = (graus * Math.PI) / 180;
+  return [Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0];
+};
+
+const hexRgb = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+
+/**
+ * Capa RGBA d'una sola tinta amb transparència.
+ * @param to        { w, h, fosc, mascara } de calculaTo
+ * @param desti     { w, h } en píxels de sortida
+ * @param mapa      matriu afí font → destí (px)
+ * @param cela      mida de la cel·la de la trama en px de destí
+ * @param angle     graus de la trama
+ * @param color     tinta en hex
+ */
+export function trama(to, { desti, mapa, cela, angle = 45, color = '#1D1E5E' }) {
+  const { w: W, h: H } = desti;
+  const out = new Uint8ClampedArray(W * H * 4);
+  const [r, g, b] = hexRgb(color);
+  const inv = inversa(mapa);
+  const a = (angle * Math.PI) / 180;
+  const ca = Math.cos(a) / cela;
+  const sa = Math.sin(a) / cela;
+  const dosPi = 2 * Math.PI;
+  const { w, h, fosc, mascara } = to;
+  for (let y = 0; y < H; y++) {
+    // coordenades de la font al principi de la fila; després s'avança amb la columna de la matriu
+    let sx = inv[2] * y + inv[4];
+    let sy = inv[3] * y + inv[5];
+    for (let x = 0; x < W; x++, sx += inv[0], sy += inv[1]) {
+      if (sx < -0.5 || sy < -0.5 || sx > w - 0.5 || sy > h - 0.5) continue;
+      const ni = Math.min(w - 1, Math.round(sx)) + Math.min(h - 1, Math.round(sy)) * w;
+      if (!mascara[ni]) continue;
+      // foscor amb interpolació bilineal
+      const x0 = Math.max(0, Math.min(w - 1, Math.floor(sx)));
+      const y0 = Math.max(0, Math.min(h - 1, Math.floor(sy)));
+      const x1 = Math.min(w - 1, x0 + 1);
+      const y1 = Math.min(h - 1, y0 + 1);
+      const fx = Math.min(1, Math.max(0, sx - x0));
+      const fy = Math.min(1, Math.max(0, sy - y0));
+      const d =
+        (fosc[x0 + y0 * w] * (1 - fx) + fosc[x1 + y0 * w] * fx) * (1 - fy) +
+        (fosc[x0 + y1 * w] * (1 - fx) + fosc[x1 + y1 * w] * fx) * fy;
+      const u = x * ca + y * sa;
+      const v = -x * sa + y * ca;
+      const punt = 0.5 - 0.25 * (Math.cos(dosPi * u) + Math.cos(dosPi * v));
+      if (d > punt) {
+        const o = (x + y * W) * 4;
+        out[o] = r;
+        out[o + 1] = g;
+        out[o + 2] = b;
+        out[o + 3] = 255;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Col·locació de la foto dins d'una zona: «cover» a escala 1, centrada, amb desplaçament,
+ * escala i gir de la usuària. Retorna la matriu font (px de la foto) → zona (unitats del cartell).
+ * @param col { x, y, escala, gir } — x i y com a fracció de l'ample/alt de la zona
+ */
+export function mapaZona(to, zona, col = {}, ajust = 'cover') {
+  const { x = 0, y = 0, escala: s = 1, gir = 0 } = col;
+  // «cover» omple la zona (fotos amb fons); «contain» la mostra sencera (retalls)
+  const base = ajust === 'contain' ? Math.min(zona.w / to.w, zona.h / to.h) : Math.max(zona.w / to.w, zona.h / to.h);
+  const cover = base * s;
+  let m = trasllada(-to.w / 2, -to.h / 2);
+  m = multiplica(escala(cover), m);
+  m = multiplica(gira(gir), m);
+  return multiplica(trasllada(zona.w / 2 + x * zona.w, zona.h / 2 + y * zona.h), m);
+}
+
+/**
+ * Capa de trama per a una zona del cartell a una densitat de píxels donada.
+ * `celaBase` és la mida de cel·la a 1100 px d'ample de la zona (com riso.py);
+ * a la densitat `k` (px per unitat del cartell) la cel·la val celaBase · zona.w / 1100 · k.
+ */
+export function tramaZona(to, zona, { col, ajust, k = 1, celaBase = 6, ampleRef = 1100, angle, color }) {
+  const desti = { w: Math.round(zona.w * k), h: Math.round(zona.h * k) };
+  const mapa = multiplica(escala(k), mapaZona(to, zona, col, ajust));
+  const cela = ((celaBase * zona.w) / ampleRef) * k;
+  return { desti, cela, rgba: trama(to, { desti, mapa, cela, angle, color }) };
+}

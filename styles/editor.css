@@ -119,8 +119,8 @@ main {
   padding: 2px 6px;
 }
 
-.paleta {
-  list-style: none;
+.temes {
+  border: 0;
   padding: 0;
   margin: 0;
   display: flex;
@@ -128,17 +128,320 @@ main {
   gap: 12px;
 }
 
-.paleta li {
-  padding: 14px 16px;
+legend {
   font-weight: 900;
   text-transform: uppercase;
-  font-size: 15px;
-  min-width: 150px;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+  padding: 0;
 }
 
-.paleta small {
-  display: block;
+.temes legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.tema {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  cursor: pointer;
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: 16px;
+}
+
+.tema input {
+  position: absolute;
+  z-index: 1;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.mostra {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 112px;
+  height: 84px;
+  padding: 0 14px;
+  background: var(--g);
+  border-left: 8px solid var(--bars);
+  border-right: 8px solid var(--bars);
+  outline: 3px solid transparent;
+  outline-offset: 3px;
+}
+
+.m-titol {
+  color: var(--i);
+  font-size: 26px;
+  line-height: 0.9;
+}
+
+.m-banda {
+  align-self: flex-start;
+  background: var(--b);
+  color: var(--bf);
+  font-size: 15px;
+  padding: 1px 6px;
+  transform: rotate(-2deg);
+}
+
+.tema input:checked + .mostra {
+  outline-color: var(--vora-ui);
+}
+
+.tema input:focus-visible + .mostra {
+  outline-color: var(--vora-ui);
+  outline-style: dashed;
+}
+
+.interruptors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin-top: 20px;
+  align-items: center;
+}
+
+.interruptors fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.interruptors fieldset legend {
+  float: left;
+  margin: 0 8px 0 0;
+}
+
+.interruptors label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.04em;
+  min-height: 44px;
+}
+
+.interruptors input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ink);
+}
+
+.enllac {
+  margin-top: 32px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.enllac a {
+  color: var(--ink);
+}
+
+/* ---------- Controls comuns ---------- */
+.visualment-amagat {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.boto,
+.boto-fitxer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  cursor: pointer;
+}
+
+.boto[aria-pressed='true'],
+.boto-fitxer {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.boto:focus-visible,
+.boto-fitxer:focus-within,
+input:focus-visible {
+  outline: 3px dashed var(--ink);
+  outline-offset: 3px;
+}
+
+#foto-fitxer:focus-visible + .interruptor,
+.camp-foto input[type='file']:focus-visible {
+  outline: 3px dashed var(--ink);
+}
+
+.camp-foto {
+  border: 0;
+  padding: 0;
+  margin: 24px 0 0;
+  display: grid;
+  gap: 14px;
+}
+
+.camp-foto legend {
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+.camp-foto h3 {
+  margin: 12px 0 0;
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: 16px;
+}
+
+.camp-foto .ajuda {
+  margin: 0;
+  font-size: 15px;
+}
+
+.interruptor {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  min-height: 44px;
+}
+
+.interruptor input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ink);
+}
+
+.controls {
+  display: grid;
+  gap: 12px;
+}
+
+.controls .boto {
+  justify-self: start;
+}
+
+.lliscador {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.lliscador label {
+  font-weight: 800;
+}
+
+.lliscador input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--ink);
+}
+
+.lliscador output {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.progres p {
+  margin: 0 0 6px;
+  font-weight: 800;
+}
+
+.progres progress {
+  width: 100%;
+  height: 14px;
+  accent-color: var(--ink);
+}
+
+/* ---------- Pàgina de la foto en riso ---------- */
+.riso {
+  display: grid;
+  gap: 24px;
+  padding-top: 16px;
+}
+
+.formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.formats .boto {
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.previ {
+  touch-action: none;
+  user-select: none;
+}
+
+.previ svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  outline: 2px solid var(--vora-ui);
+}
+
+.avisos:empty {
+  display: none;
+}
+
+.peu {
+  padding: 24px var(--gutter) 40px;
+  font-size: 14px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.peu a {
+  color: var(--ink);
+}
+
+@media (min-width: 900px) {
+  .riso {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: start;
+  }
+  .riso-previ {
+    position: sticky;
+    top: 16px;
+  }
+  .previ svg {
+    max-height: calc(100vh - 140px);
+    width: auto;
+    max-width: 100%;
+  }
+}
+
+[hidden] {
+  display: none !important;
 }
