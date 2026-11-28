@@ -504,3 +504,66 @@ test('carrusel: diapositives, comptador, descàrrega en .zip i PDF de diverses p
   await expect(page.locator('#diapos .diapo[data-diapo]')).toHaveCount(1);
   expect(await page.locator('#previ svg [data-comptador]').count()).toBe(0);
 });
+
+// ---------- Logo i silueta (guia d'estil v2) ----------
+
+test('logo: B al peu per defecte, D a la capçalera si es tria, mai tots dos', async ({ page }) => {
+  await obri(page);
+  for (const id of Object.keys(PLANTILLES)) {
+    await tria(page, 'Plantilla', PLANTILLES[id]);
+    expect(await page.locator('#previ svg [data-logo="B"]').count(), id).toBe(1);
+    expect(await page.locator('#previ svg [data-logo="D"]').count(), id).toBe(0);
+  }
+  // la firma de text ja no hi és
+  expect(await page.locator('#previ svg text').allTextContents()).not.toContain('COORDINADORA LLIBERTÀRIA DE CASTELLÓ');
+  await tria(page, 'Plantilla', 'Convocatòria amb foto');
+  await tria(page, 'Posició del logo', 'A la capçalera');
+  for (const f of ['a4', 'post', 'story']) {
+    await tria(page, 'Format', nomFormat(f));
+    expect(await page.locator('#previ svg [data-logo="D"]').count(), f).toBe(1);
+    expect(await page.locator('#previ svg [data-logo="B"]').count(), f).toBe(0);
+    expect(await page.locator('#avisos .avis').count(), f).toBe(0);
+    expect(await revisaLimits(page, f, '#previ svg'), f).toEqual([]);
+    // el logo pren la tinta del tema
+    expect(await page.locator('#previ svg [data-logo="D"]').getAttribute('fill')).toBe('#1D1E5E');
+  }
+  await expect(page).toHaveURL(/logo=capcalera/);
+  await page.getByRole('group', { name: 'Tema' }).getByRole('radio', { name: 'Invertit' }).check();
+  await espera(page);
+  expect(await page.locator('#previ svg [data-logo="D"]').getAttribute('fill')).toBe('#F1ECE2');
+  await page.locator('#previ svg').screenshot({ path: 'captures/editor/logo-D-invertit.png' });
+});
+
+test('silueta: la bandada de la galeria ix en tinta plana, sense trama', async ({ page }) => {
+  await obri(page);
+  await tria(page, 'Plantilla', 'Mobilització');
+  await page.getByRole('group', { name: 'Imatges de la galeria' }).getByRole('button', { name: 'Bandada' }).click();
+  await espera(page);
+  // en silueta no hi ha punts de trama: la tinta forma taques contínues (poques transicions per fila)
+  const transicions = await page.evaluate(async () => {
+    const capa = window.__editor.ultim().capa;
+    const img = new Image();
+    img.src = capa.href;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    let t = 0;
+    let tinta = 0;
+    for (let y = 0; y < c.height; y += 3) {
+      for (let xx = 1; xx < c.width; xx++) {
+        const a = d[(xx + y * c.width) * 4 + 3] > 127;
+        const b = d[(xx - 1 + y * c.width) * 4 + 3] > 127;
+        if (a !== b) t++;
+        if (a) tinta++;
+      }
+    }
+    return { perTinta: t / Math.max(1, tinta) };
+  });
+  // amb trama, cada punt fa 2 transicions per a molt pocs píxels de tinta; en silueta, la ràtio és molt més baixa
+  expect(transicions.perTinta).toBeLessThan(0.2);
+  await page.locator('#previ svg').screenshot({ path: 'captures/editor/silueta-bandada.png' });
+});

@@ -59,9 +59,9 @@ function temaInvertit(paperId = 'crema') {
     bandFg: blau,
     box1Bg: paper,
     box1Fg: blau,
-    box2Bg: blau,
+    box2Bg: roig, // «accents roigs» (guia v2)
     box2Fg: paper,
-    box2Border: paper,
+    box2Border: roig,
     bars: paper,
     accent: paper,
     accentFg: blau,
@@ -149,8 +149,14 @@ export function defsTema(t) {
 export const TIPO = {
   familia: 'Archivo',
   pesos: { text: 600, secundari: 800, titular: 900 },
-  titular: { interlineat: 0.88, espaiat: -0.04 }, // espaiat en em
-  etiqueta: { espaiat: 0.06 },
+  // Escala de la guia d'estil v2 (tracking en em; mides en px de treball: A4 794 / xarxes 1080)
+  titular: { interlineat: 0.86, espaiat: -0.045, max: { a4: 150, xarxes: 164 } },
+  banda: { espaiat: -0.035, pad: { dalt: 0.08, costats: 0.22, baix: 0.12 }, max: { a4: 88, xarxes: 88 } },
+  hora: { espaiat: -0.04, interlineat: 0.88, max: { a4: 92, xarxes: 116 } },
+  context: { espaiat: -0.01, max: { a4: 64, xarxes: 84 } },
+  etiqueta: { espaiat: 0, mida: { a4: 22, xarxes: 28 } }, // 900, interlineat 1,1
+  lloc: { espaiat: 0, mida: { a4: 21, xarxes: 27 } }, // 800, interlineat 1,15
+  signatura: { espaiat: 0.04, mida: { a4: 18, xarxes: 24 } },
   rotacio: { banda: -2, adhesiu: 5, data3d: -9, casa: -3 },
   extrusio: { capes: 15, pas: 2, contorn: 5 },
 };
@@ -192,4 +198,9 @@ export function midaMinimaText(fg, bg, format, midaMinima = format.midaMinima) {
   const r = contrast(fg, bg);
   if (r >= CONTRAST_XICOTET) return midaMinima;
   return Math.max(midaMinima, Math.ceil(format.w * TEXT_GRAN_RATI));
+}
+
+/** Mida de la guia per a un format: `taula` = { a4, xarxes } (l'A4 s'escala si el layout és més gran). */
+export function midaGuia(taula, format) {
+  return format.tipus === 'xarxes' ? taula.xarxes * (format.w / 1080) : taula.a4 * (format.w / 794);
 }

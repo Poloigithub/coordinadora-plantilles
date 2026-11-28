@@ -954,3 +954,9 @@ input:focus-visible {
   outline: 3px dashed var(--ink);
   outline-offset: 2px;
 }
+
+/* amb la galeria, l'estil de la foto el decideix cada imatge */
+#camp-foto[data-mode='galeria'] .estil-foto,
+#camp-foto[data-mode='galeria'] .estil-foto + .ajuda {
+  display: none;
+}

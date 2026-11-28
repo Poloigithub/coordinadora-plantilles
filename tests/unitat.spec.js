@@ -92,3 +92,19 @@ test.describe('paritat amb scripts/referencia/riso.py (mateixa entrada)', () => 
     expect(c.difGlobal).toBeLessThanOrEqual(0.02);
   });
 });
+
+test('banda: els accents de les majúscules queden dins del rectangle', async () => {
+  const { banda } = await import('../src/components/base.js');
+  const { tema } = await import('../src/tokens.js');
+  const { FORMATS, areaUtil } = await import('../src/formats.js');
+  const f = FORMATS.a4;
+  const b = banda(f, areaUtil(f), tema({ tema: 'roig' }), 'Llibertària', { max: 80 });
+  const svg = b.dibuixa(100);
+  const rect = svg.match(/<rect x="([\d.]+)" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"/);
+  const text = svg.match(/<text x="[\d.]+" y="([\d.]+)"[^>]*font-size="([\d.]+)"/);
+  const yRect = +rect[2];
+  const base = +text[1];
+  const mida = +text[2];
+  // l'accent arriba a ≈ 0,9 em per damunt de la línia base
+  expect(base - mida * 0.9).toBeGreaterThanOrEqual(yRect);
+});

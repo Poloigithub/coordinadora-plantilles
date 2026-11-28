@@ -122,6 +122,10 @@ export function textRic(f, area, c, contingut, { min: minDonat, max, pes = 900, 
     h: 0,
     flex: { min: alMinim.h, max: mesura(max).h },
     cap: alMinim.cap,
-    dibuixa: (y, h) => dibuixaAmb(millor(h), y),
+    // si el text no pot créixer més (el limita l'ample), es centra en el seu espai: cap buit gran
+    dibuixa: (y, h) => {
+      const r = millor(h);
+      return dibuixaAmb(r, y + Math.max(0, (h - r.h) / 2));
+    },
   };
 }

@@ -36,7 +36,8 @@ const hexRgb = (hex) => {
  * @param angle     graus de la trama
  * @param color     tinta en hex
  */
-export function trama(to, { desti, mapa, cela, angle = 45, color = '#1D1E5E' }) {
+export function trama(to, { desti, mapa, cela, angle = 45, color = '#1D1E5E', mode = 'riso', tancament = 0 }) {
+  const silueta = mode === 'silueta';
   const { w: W, h: H } = desti;
   const out = new Uint8ClampedArray(W * H * 4);
   const [r, g, b] = hexRgb(color);
@@ -66,7 +67,8 @@ export function trama(to, { desti, mapa, cela, angle = 45, color = '#1D1E5E' }) 
         (fosc[x0 + y1 * w] * (1 - fx) + fosc[x1 + y1 * w] * fx) * fy;
       const u = x * ca + y * sa;
       const v = -x * sa + y * ca;
-      const punt = 0.5 - 0.25 * (Math.cos(dosPi * u) + Math.cos(dosPi * v));
+      // riso: trama de punts; silueta: tinta plana on la foto és fosca
+      const punt = silueta ? 0.5 : 0.5 - 0.25 * (Math.cos(dosPi * u) + Math.cos(dosPi * v));
       if (d > punt) {
         const o = (x + y * W) * 4;
         out[o] = r;
@@ -76,7 +78,57 @@ export function trama(to, { desti, mapa, cela, angle = 45, color = '#1D1E5E' }) 
       }
     }
   }
+  if (silueta && tancament > 0) tanca(out, W, H, tancament, [r, g, b]);
   return out;
+}
+
+/** Tancament morfològic (dilatar i erosionar) d'una capa de tinta: tapa forats i talls menuts. */
+function tanca(rgba, W, H, radi, [r, g, b]) {
+  const n = W * H;
+  let m = new Uint8Array(n);
+  for (let i = 0; i < n; i++) m[i] = rgba[i * 4 + 3] > 127 ? 1 : 0;
+  const passada = (font, max) => {
+    // filtre de mínim/màxim quadrat separable (horitzontal i vertical)
+    const tmp = new Uint8Array(n);
+    const res = new Uint8Array(n);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        let v = max ? 0 : 1;
+        for (let k = Math.max(0, x - radi); k <= Math.min(W - 1, x + radi); k++) {
+          const a = font[k + y * W];
+          if (max ? a : !a) {
+            v = max ? 1 : 0;
+            break;
+          }
+        }
+        tmp[x + y * W] = v;
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) {
+        let v = max ? 0 : 1;
+        for (let k = Math.max(0, y - radi); k <= Math.min(H - 1, y + radi); k++) {
+          const a = tmp[x + k * W];
+          if (max ? a : !a) {
+            v = max ? 1 : 0;
+            break;
+          }
+        }
+        res[x + y * W] = v;
+      }
+    }
+    return res;
+  };
+  m = passada(passada(m, true), false);
+  for (let i = 0; i < n; i++) {
+    const o = i * 4;
+    if (m[i]) {
+      rgba[o] = r;
+      rgba[o + 1] = g;
+      rgba[o + 2] = b;
+      rgba[o + 3] = 255;
+    } else rgba[o + 3] = 0;
+  }
 }
 
 /**
@@ -100,7 +152,7 @@ export function mapaZona(to, zona, col = {}, ajust = 'cover') {
  * `celaBase` és la mida de cel·la a 1100 px d'ample de la zona (com riso.py);
  * a la densitat `k` (px per unitat del cartell) la cel·la val celaBase · zona.w / 1100 · k.
  */
-export function tramaZona(to, zona, { col, ajust, k = 1, celaBase = 6, ampleRef = 1100, angle, color }) {
+export function tramaZona(to, zona, { col, ajust, k = 1, celaBase = 6, ampleRef = 1100, angle, color, mode = 'riso' }) {
   const desti = { w: Math.round(zona.w * k), h: Math.round(zona.h * k) };
   let mapa = multiplica(escala(k), mapaZona(to, zona, col, ajust));
   const cela = ((celaBase * zona.w) / ampleRef) * k;
@@ -114,7 +166,9 @@ export function tramaZona(to, zona, { col, ajust, k = 1, celaBase = 6, ampleRef 
     factor *= 2;
   }
   if (factor > 1) mapa = multiplica(mapa, escala(factor));
-  return { desti, cela, rgba: trama(font, { desti, mapa, cela, angle, color }) };
+  // silueta: tancament de 3 px a l'ample de treball de la foto (1100 px), escalat a la mida final
+  const tancament = mode === 'silueta' ? Math.max(1, Math.round(1.5 * pxDesti)) : 0;
+  return { desti, cela, rgba: trama(font, { desti, mapa, cela, angle, color, mode, tancament }) };
 }
 
 /** Meitat de resolució: mitjana de la foscor i majoria de la màscara (amb memòria cau). */

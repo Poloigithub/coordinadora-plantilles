@@ -35,6 +35,7 @@ const INICIAL = {
   paper: 'crema',
   bn: false,
   sortida: 'png',
+  logo: 'peu',
   textos: { va: {}, es: {} },
   opcions: {},
   // carrusel: la diapositiva actual és la còpia de treball (plantilla, textos, opcions); la resta, ací
@@ -71,6 +72,7 @@ function estatInicial() {
     if (PLANTILLES[url.p]) s.plantilla = url.p;
     if (FORMATS[url.f]) s.format = url.f;
     if (['va', 'es', 'both'].includes(url.lang)) s.idioma = url.lang;
+    if (['peu', 'capcalera'].includes(url.logo)) s.logo = url.logo;
     if (url.d) {
       try {
         const d = JSON.parse(url.d);
@@ -125,11 +127,12 @@ const opcionsTema = (ll) => ({
   paper: S.paper,
   bn: S.bn,
   idioma: ll,
+  logo: S.logo,
   carrusel: esCarrusel() ? { i: S.actual + 1, n: nDiapos() } : null,
 });
 
 function escriuUrl() {
-  escriuEstat({ tema: S.tema, paper: S.paper, bn: S.bn, p: S.plantilla, f: S.format, lang: S.idioma });
+  escriuEstat({ tema: S.tema, paper: S.paper, bn: S.bn, p: S.plantilla, f: S.format, lang: S.idioma, logo: S.logo === 'peu' ? undefined : S.logo });
 }
 
 // ---------- Foto ----------
@@ -169,7 +172,8 @@ const densitatExport = (formatId, layout) => midaImatge(formatId).w / layout.w;
 async function capaFoto(r, k) {
   const zona = r.zonesFoto[0];
   if (!fotoCarregada() || !zona || !campFoto) return null;
-  return foto.png(zona, { params: campFoto.params, col: campFoto.col, k, color: r.tema.photoInk });
+  const mode = d_il() === 'galeria' ? imatgeGaleria(opcionsP().imatge ?? GALERIA[0].id).mode ?? 'riso' : campFoto.params.mode ?? 'riso';
+  return foto.png(zona, { params: campFoto.params, col: campFoto.col, k, color: r.tema.photoInk, mode });
 }
 
 /** Dibuixa una peça; si porta foto, hi calcula la capa de riso a la densitat demanada. */
@@ -375,6 +379,7 @@ function pintaDiapos() {
 }
 
 function pintaTot() {
+  marcaSeg($('logos'), 'logo', S.logo);
   pintaDiapos();
   pintaPlantilles();
   pintaFormats();
@@ -483,6 +488,7 @@ function enllac() {
   if (S.tema === 'invertit') p.set('paper', S.paper);
   if (S.bn) p.set('bn', '1');
   if (S.idioma !== 'va') p.set('lang', S.idioma);
+  if (S.logo !== 'peu') p.set('logo', S.logo);
   if ($('enllac-textos').checked) {
     sincronitza();
     const diapos = S.diapos.map(({ plantilla, textos, opcions, col }) => ({ plantilla, textos, opcions, col }));
@@ -592,6 +598,13 @@ function enllaça() {
     pintaTot();
     programa();
     $('diapos').querySelector(`[data-diapo="${S.actual}"]`)?.focus();
+  });
+  $('logos').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-logo]');
+    if (!b) return;
+    S.logo = b.dataset.logo;
+    marcaSeg($('logos'), 'logo', S.logo);
+    programa();
   });
   $('baixa').addEventListener('click', baixa);
   $('baixa-tots').addEventListener('click', baixaTots);

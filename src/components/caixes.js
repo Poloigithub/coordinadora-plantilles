@@ -1,7 +1,7 @@
 // Caixes d'hora i lloc (graella de 1 o 2 columnes) i adhesiu girat +5°.
 import { el, g, rotacio } from '../core/svg.js';
 import { text, autofit, amplada, partix, majuscules, metriques } from '../core/text.js';
-import { TIPO, midaMinimaText } from '../tokens.js';
+import { TIPO, midaMinimaText, midaGuia } from '../tokens.js';
 
 const rad = (graus) => (graus * Math.PI) / 180;
 
@@ -21,19 +21,22 @@ export function caixa(f, ample, t, { hora, etiqueta, lloc }, tipus = 1, e = 1) {
   const dins = ample - 2 * pad;
   const minim = midaMinimaText(c.fg, c.bg, f);
 
+  const tEtiq = majuscules(etiqueta);
+  const espEtiq = TIPO.etiqueta.espaiat;
+  const pesEtiq = 900;
+  // en una línia si cap a la mida mínima; si no, es parteix en dues o més línies
+  const fEtiq = autofit(tEtiq || ' ', { ampleMax: dins, max: Math.max(minim, midaGuia(TIPO.etiqueta.mida, f) * e), min: minim, pes: pesEtiq, espaiat: espEtiq });
+  const linEtiq = !tEtiq ? [] : fEtiq.cap ? [tEtiq] : partix(tEtiq, { ampleMax: dins, mida: fEtiq.mida, pes: pesEtiq, espaiat: espEtiq });
+  const capEtiq = fEtiq.mida * metriques(pesEtiq).majuscula;
+  const pasEtiq = fEtiq.mida * 1.1;
+
+  // l'hora, 4× l'etiqueta (i mai més de 92 px en A4 / 116 a 1080)
   const tHora = majuscules(hora).replace('H', 'h');
-  const fHora = autofit(tHora, { ampleMax: dins, max: 120 * k * e, min: minim * 2 });
+  const maxHora = Math.min(midaGuia(TIPO.hora.max, f), midaGuia(TIPO.etiqueta.mida, f) * 4) * e;
+  const fHora = autofit(tHora, { ampleMax: dins, max: maxHora, min: minim * 2, espaiat: TIPO.hora.espaiat });
   const capHora = fHora.mida * metriques(900).majuscula;
 
-  const tEtiq = majuscules(etiqueta);
-  const espEtiq = 0.02;
-  // en una línia si cap a la mida mínima; si no, es parteix en dues o més línies
-  const fEtiq = autofit(tEtiq, { ampleMax: dins, max: Math.max(minim, 24 * k * e), min: minim, pes: 800, espaiat: espEtiq });
-  const linEtiq = !tEtiq ? [] : fEtiq.cap ? [tEtiq] : partix(tEtiq, { ampleMax: dins, mida: fEtiq.mida, pes: 800, espaiat: espEtiq });
-  const capEtiq = fEtiq.mida * metriques(800).majuscula;
-  const pasEtiq = fEtiq.mida * 1.12;
-
-  const midaLloc = Math.max(minim, 22 * k * e);
+  const midaLloc = Math.max(minim, midaGuia(TIPO.lloc.mida, f) * e);
   const linLloc = lloc ? partix(lloc, { ampleMax: dins, mida: midaLloc, pes: 800 }) : [];
   const capLloc = midaLloc * metriques(800).majuscula;
   const pasLloc = midaLloc * 1.15;
@@ -41,7 +44,7 @@ export function caixa(f, ample, t, { hora, etiqueta, lloc }, tipus = 1, e = 1) {
   const sep = 12 * k;
   const hContingut = capHora + (linEtiq.length ? sep * 1.4 + capEtiq + pasEtiq * (linEtiq.length - 1) : 0) + (linLloc.length ? sep + capLloc + pasLloc * (linLloc.length - 1) : 0);
   const h = hContingut + 2 * pad;
-  const cap = fHora.cap && linEtiq.every((l) => amplada(l, { pes: 800, mida: fEtiq.mida, espaiat: espEtiq }) <= dins + 0.5);
+  const cap = fHora.cap && linEtiq.every((l) => amplada(l, { pes: pesEtiq, mida: fEtiq.mida, espaiat: espEtiq }) <= dins + 0.5);
 
   return {
     w: ample,
@@ -60,11 +63,11 @@ export function caixa(f, ample, t, { hora, etiqueta, lloc }, tipus = 1, e = 1) {
         }),
       ];
       let yy = y + pad + capHora;
-      parts.push(text(x + pad, yy, tHora, { mida: fHora.mida, espaiat: -0.03, color: c.fg, sobre: c.bg }));
+      parts.push(text(x + pad, yy, tHora, { mida: fHora.mida, espaiat: TIPO.hora.espaiat, color: c.fg, sobre: c.bg }));
       if (linEtiq.length) {
         yy += sep * 1.4 + capEtiq;
         linEtiq.forEach((l, i) =>
-          parts.push(text(x + pad, yy + i * pasEtiq, l, { pes: 800, mida: fEtiq.mida, espaiat: espEtiq, color: c.fg, sobre: c.bg })),
+          parts.push(text(x + pad, yy + i * pasEtiq, l, { pes: pesEtiq, mida: fEtiq.mida, espaiat: espEtiq, color: c.fg, sobre: c.bg })),
         );
         yy += pasEtiq * (linEtiq.length - 1);
       }
@@ -146,7 +149,7 @@ export function franja(f, area, t, { hora, lloc, data }, { e = 1 } = {}) {
   const pad = Math.round(18 * k);
   const tHora = majuscules(hora).replace('H', 'h');
   const ampleHora = tHora ? (area.w - 2 * pad) * 0.38 : 0;
-  const fHora = autofit(tHora || ' ', { ampleMax: ampleHora, max: 130 * k * e, min: minim * 2 });
+  const fHora = autofit(tHora || ' ', { ampleMax: ampleHora, max: midaGuia(TIPO.hora.max, f) * 1.2 * e, min: minim * 2, espaiat: TIPO.hora.espaiat });
   const capHora = tHora ? fHora.mida * metriques(900).majuscula : 0;
   const xDreta = area.x + pad + (tHora ? ampleHora + pad : 0);
   const ampleDreta = area.x + area.w - pad - xDreta;
@@ -174,7 +177,7 @@ export function franja(f, area, t, { hora, lloc, data }, { e = 1 } = {}) {
     cap,
     dibuixa: (y) => {
       const out = [el('rect', { x: area.x, y, width: area.w, height: h, fill: bg })];
-      if (tHora) out.push(text(area.x + pad, y + (h + capHora) / 2, tHora, { mida: fHora.mida, espaiat: -0.03, color: fg, sobre: bg }));
+      if (tHora) out.push(text(area.x + pad, y + (h + capHora) / 2, tHora, { mida: fHora.mida, espaiat: TIPO.hora.espaiat, color: fg, sobre: bg }));
       let yy = y + (h - hDreta) / 2;
       if (linLloc.length) {
         yy += capLloc;

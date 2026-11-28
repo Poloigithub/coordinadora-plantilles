@@ -5,6 +5,7 @@
 import { chromium } from '@playwright/test';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { PALETA } from '../src/tokens.js';
+import { LOGO_B } from '../src/logos.js';
 
 const arrel = decodeURIComponent(new URL('..', import.meta.url).pathname);
 const b64 = (f) => readFileSync(`${arrel}${f}`).toString('base64');
@@ -12,6 +13,13 @@ const fonts = [800, 900]
   .map((p) => `@font-face{font-family:Archivo;font-weight:${p};src:url(data:font/woff2;base64,${b64(`public/fonts/archivo-${p}.woff2`)})}`)
   .join('');
 const colom = b64('public/galeria/riso/colom-volant.png'); // 1100×615, tinta blava sobre transparent
+
+/** Logo B (horitzontal) centrat en x, amb el dibuix de `ample` px i la línia de dalt en y. */
+function logoB(cx, y, ample) {
+  const [vx, vy, vw] = LOGO_B.viewBox;
+  const s = ample / (vw + 2 * vx);
+  return `<g transform="translate(${cx - ample / 2} ${y}) scale(${s})" fill="${PALETA.blau}">${LOGO_B.camins.map((c) => `<path d="${c.d}"${c.regla ? ` fill-rule="${c.regla}"` : ''}/>`).join('')}</g>`;
+}
 
 const W = 2400;
 const H = 1260;
@@ -30,7 +38,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
   </g>
   <text x="150" y="1000" font-weight="800" font-size="58" letter-spacing="1" fill="${blau}">Tria la plantilla, posa-hi la informació</text>
   <text x="150" y="1075" font-weight="800" font-size="58" letter-spacing="1" fill="${blau}">i descarrega el cartell.</text>
-  <text x="${W / 2}" y="1185" text-anchor="middle" font-weight="800" font-size="44" letter-spacing="5" fill="${blau}">COORDINADORA LLIBERTÀRIA DE CASTELLÓ</text>
+  ${logoB(W / 2, 1130, 1100)}
 </svg>`;
 
 mkdirSync(`${arrel}captures`, { recursive: true });
@@ -40,5 +48,20 @@ await p.setContent(`<style>html,body{margin:0}</style>${svg}`);
 await p.evaluate(() => document.fonts.ready);
 await p.waitForTimeout(300);
 await p.locator('svg').screenshot({ path: `${arrel}captures/og-2x.png` });
+
+// icones: símbol G (guia v2). Favicon: el quadrat sencer; perfil/mòbil: G al 60% sobre roig.
+for (const [fitxer, mida, svgFont] of [
+  ['icona-g-48.png', 48, 'public/logos/icona-color.svg'],
+  ['icona-g-32.png', 32, 'public/logos/icona-color.svg'],
+  ['icona-g-16.png', 16, 'public/logos/icona-color.svg'],
+  ['apple-touch-icon.png', 180, 'public/logos/icona-perfil-sobre-roig.svg'],
+  ['icona-192.png', 192, 'public/logos/icona-perfil-sobre-roig.svg'],
+  ['icona-512.png', 512, 'public/logos/icona-perfil-sobre-roig.svg'],
+]) {
+  await p.setViewportSize({ width: mida, height: mida });
+  const svgIcona = readFileSync(`${arrel}${svgFont}`, 'utf8').replace('<svg ', `<svg width="${mida}" height="${mida}" `);
+  await p.setContent(`<style>html,body{margin:0}</style>${svgIcona}`);
+  await p.locator('svg').screenshot({ path: `${arrel}captures/${fitxer}`, omitBackground: false });
+}
 await b.close();
 console.log('fet: captures/og-2x.png');

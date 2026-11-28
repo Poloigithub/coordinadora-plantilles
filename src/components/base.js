@@ -1,7 +1,7 @@
 // Components estructurals comuns a tots els formats. `c` són sempre els tokens del tema (tokens.js).
 import { el, g, rotacio } from '../core/svg.js';
 import { text, autofit, amplada, partix, majuscules, metriques } from '../core/text.js';
-import { TIPO, midaMinimaText, contrast, CONTRAST_XICOTET } from '../tokens.js';
+import { TIPO, midaMinimaText, contrast, CONTRAST_XICOTET, midaGuia } from '../tokens.js';
 
 const rad = (graus) => (graus * Math.PI) / 180;
 
@@ -19,13 +19,15 @@ export function fons(f, t) {
 /** Signatura centrada al peu. Retorna un bloc { h, dibuixa(y) }. */
 export function signatura(f, area, c, { max }) {
   const contingut = 'COORDINADORA LLIBERTÀRIA DE CASTELLÓ';
-  const espaiat = TIPO.etiqueta.espaiat;
+  const espaiat = TIPO.signatura.espaiat;
   const min = midaMinimaText(c.ink, c.ground, f);
   const { mida, cap } = autofit(contingut, { ampleMax: area.w, max: Math.max(max, min), min, pes: 800, espaiat });
   const h = mida * metriques(800).majuscula;
   return {
     h,
     cap,
+    // marca: ajustaICompon el substitueix pel logotip (B al peu, o res si el logo D va a la capçalera)
+    signatura: true,
     dibuixa: (y) => text(f.w / 2, y + h, contingut, { pes: 800, mida, espaiat, color: c.ink, sobre: c.ground, ancora: 'middle' }),
   };
 }
@@ -35,7 +37,8 @@ export function titular(f, area, c, linies, { max, min: minDonat = f.midaMinima 
   const min = Math.max(minDonat, midaMinimaText(c.ink, c.ground, f));
   const ls = linies.map(majuscules).filter(Boolean);
   const { espaiat, interlineat } = TIPO.titular;
-  const { mida, cap } = autofit(ls, { ampleMax: area.w, max, min, espaiat });
+  // mai més gran que la guia (150 px en A4, 164 a 1080); si no cap, es redueix el cos, no el tracking
+  const { mida, cap } = autofit(ls, { ampleMax: area.w, max: Math.min(max, midaGuia(TIPO.titular.max, f)), min, espaiat });
   const capH = mida * metriques(900).majuscula;
   const pas = mida * interlineat;
   const h = capH + pas * (ls.length - 1);
@@ -52,19 +55,24 @@ export function titular(f, area, c, linies, { max, min: minDonat = f.midaMinima 
 export function banda(f, area, c, contingut, { max, min: minDonat = f.midaMinima * 1.5 }) {
   const min = Math.max(minDonat, midaMinimaText(c.bandFg, c.bandBg, f));
   const t = majuscules(contingut);
-  const { espaiat } = TIPO.titular;
+  const { espaiat, pad } = TIPO.banda;
   const angle = TIPO.rotacio.banda;
   // el gir fa créixer l'ample; reservem el que ocupa la diagonal
   const coll = Math.cos(rad(angle));
-  const padX = 0.18;
+  const padX = pad.costats;
+  max = Math.min(max, midaGuia(TIPO.banda.max, f));
   const ajust = autofit(t, { ampleMax: area.w / coll, max, min, espaiat });
   let mida = ajust.mida;
   const ampleRect = (m) => amplada(t, { mida: m, espaiat }) + 2 * padX * m;
   while (ampleRect(mida) * coll > area.w && mida > min) mida -= 0.5;
   const capH = mida * metriques(900).majuscula;
-  const padY = 0.16 * mida;
+  // els accents de les majúscules (À, É, Ó…) pugen per damunt de l'alçada de la «C»: els reservem lloc
+  // dins de la banda; si no, quedarien fora, en color de fons sobre el fons, i no es veurien
+  const ambAccent = /[ÀÁÈÉÍÌÏÒÓÚÙÜÑÇ]/.test(t);
+  const padDalt = (pad.dalt + (ambAccent ? 0.2 : 0)) * mida;
+  const padBaix = pad.baix * mida;
   const rw = ampleRect(mida);
-  const rh = capH + 2 * padY;
+  const rh = capH + padDalt + padBaix;
   const extraV = Math.abs(rw * Math.sin(rad(angle)));
   const cap = ajust.cap && ampleRect(mida) * coll <= area.w + 0.5;
   return {
@@ -78,7 +86,7 @@ export function banda(f, area, c, contingut, { max, min: minDonat = f.midaMinima
       const cy = y0 + rh / 2;
       return g({ transform: rotacio(angle, cx, cy) }, [
         el('rect', { x: x0, y: y0, width: rw, height: rh, fill: c.bandBg }),
-        text(x0 + padX * mida, y0 + padY + capH, t, { mida, espaiat, color: c.bandFg, sobre: c.bandBg }),
+        text(x0 + padX * mida, y0 + padDalt + capH, t, { mida, espaiat, color: c.bandFg, sobre: c.bandBg }),
       ]);
     },
   };
@@ -87,8 +95,9 @@ export function banda(f, area, c, contingut, { max, min: minDonat = f.midaMinima
 /** Línia de context: frase curta en majúscules 900. */
 export function context(f, area, c, contingut, { max }) {
   const t = majuscules(contingut);
-  const espaiat = -0.02;
+  const espaiat = TIPO.context.espaiat;
   const min = midaMinimaText(c.ink, c.ground, f);
+  max = Math.min(max, midaGuia(TIPO.context.max, f));
   const { mida, cap } = autofit(t, { ampleMax: area.w, max: Math.max(max, min), min, espaiat });
   const h = mida * metriques(900).majuscula;
   return { h, cap, mida, dibuixa: (y) => text(area.x, y + h, t, { mida, espaiat, color: c.ink, sobre: c.ground }) };

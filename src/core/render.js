@@ -15,7 +15,7 @@ export function renderitza(plantilla, dades, formatId, opcions = {}) {
   const sortida = FORMATS[formatId];
   const f = formatDeLayout(formatId);
   const t = resolTema(opcions);
-  const r = plantilla.render(dades, f, { colors: t, fotos: opcions.fotos ?? {}, idioma: opcions.idioma ?? 'va' });
+  const r = plantilla.render(dades, f, { colors: { ...t, logo: opcions.logo ?? 'peu' }, fotos: opcions.fotos ?? {}, idioma: opcions.idioma ?? 'va' });
   const { avisos = [], zonesFoto = [] } = r;
   // carrusel: «2/5 · LLISCA →» dalt a la dreta, en el marge (només en formats de xarxes)
   const svg = r.svg + (opcions.carrusel && sortida.tipus === 'xarxes' ? comptador(f, t, opcions.carrusel, opcions.idioma) : '');

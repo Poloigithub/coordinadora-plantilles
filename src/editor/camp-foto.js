@@ -23,7 +23,7 @@ const fmt = (v, pas) => (pas < 1 ? (+v).toFixed(String(pas).split('.')[1].length
  * @param on     { fitxer(file, mantenirFons), params(p), col(c), fons(mantenirFons) }
  */
 export function muntaCampFoto(arrel, on) {
-  const params = Object.fromEntries([...LLISCADORS.map((l) => [l.clau, PARAMS_RISO[l.clau]]), ['invertir', false]]);
+  const params = Object.fromEntries([...LLISCADORS.map((l) => [l.clau, PARAMS_RISO[l.clau]]), ['invertir', false], ['mode', 'riso']]);
   let col = { ...COL_INICIAL };
   const id = (c) => `foto-${c}`;
 
@@ -45,6 +45,11 @@ export function muntaCampFoto(arrel, on) {
         <progress id="${id('progres-barra')}" max="1" value="0"></progress>
       </div>
       <div class="controls" id="${id('controls')}" hidden>
+        <div class="seg estil-foto" role="group" aria-label="Estil de la foto">
+          <button type="button" data-mode="riso" aria-pressed="true">Trama de punts</button>
+          <button type="button" data-mode="silueta" aria-pressed="false">Silueta</button>
+        </div>
+        <p class="ajuda">Silueta (tinta plana): per a bandades i coses menudes.</p>
         ${LLISCADORS.map((l) => lliscador(l, params[l.clau], 'params')).join('')}
         <button type="button" class="boto" id="${id('invertir')}" aria-pressed="false">Invertir</button>
         <h3>Posició</h3>
@@ -76,6 +81,13 @@ export function muntaCampFoto(arrel, on) {
       col = { ...col, [clau]: +e.target.value };
       on.col?.({ ...col });
     }
+  });
+  arrel.querySelector('.estil-foto').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mode]');
+    if (!b) return;
+    params.mode = b.dataset.mode;
+    for (const x of arrel.querySelectorAll('.estil-foto [data-mode]')) x.setAttribute('aria-pressed', String(x === b));
+    on.params?.({ ...params });
   });
   $('invertir').addEventListener('click', (e) => {
     params.invertir = !params.invertir;

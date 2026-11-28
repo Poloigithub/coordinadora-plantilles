@@ -79,7 +79,7 @@ export class FotoRiso {
    * Capa de tinta d'una zona a la densitat `k` (px per unitat del cartell).
    * Per a exportar a 300 ppp es torna a cridar amb la `k` de l'exportació: la trama es recalcula, no s'amplia.
    */
-  async capa(zona, { params = {}, col, k = 1, color }) {
+  async capa(zona, { params = {}, col, k = 1, color, mode = 'riso' }) {
     await this.ajusta(params);
     const opcions = {
       col,
@@ -88,6 +88,7 @@ export class FotoRiso {
       color,
       celaBase: params.trama ?? PARAMS_RISO.trama,
       angle: params.angle ?? PARAMS_RISO.angle,
+      mode,
     };
     return this.crida('trama', { zona, opcions });
   }

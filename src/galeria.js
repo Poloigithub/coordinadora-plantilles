@@ -4,6 +4,7 @@
 //   fitxer     font a public/galeria/ (els coloms ja retallats; els cels ja passats a blanc)
 //   ajust      'contain' (sencera dins de la zona) o 'cover' (omple la zona)
 //   fonsBlanc  el transparent compta com a paper (per a siluetes retallades)
+//   mode       'riso' (trama de punts) o 'silueta' (tinta plana; per a bandades)
 
 export const GALERIA = [
   {
@@ -36,6 +37,7 @@ export const GALERIA = [
     fitxer: 'bandada.jpg',
     ajust: 'cover',
     fonsBlanc: false,
+    mode: 'silueta', // guia v2: bandades i elements menuts, en silueta (tinta plana)
     origen: 'https://commons.wikimedia.org/wiki/File:Birds_flying_2023.jpg',
   },
   {

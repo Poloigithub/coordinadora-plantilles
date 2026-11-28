@@ -5,6 +5,7 @@ import { reparteix } from '../core/layout.js';
 import { defsMigTo } from '../components/ilustracions.js';
 import { el } from '../core/svg.js';
 import { fotoRiso } from '../components/foto-riso.js';
+import { logo } from '../components/logo.js';
 
 /** Escala de la lletra respecte de l'A4 (794 px d'ample). Els formats de xarxes creixen proporcionalment. */
 export const escalaTipo = (f) => f.w / 794;
@@ -36,7 +37,13 @@ export function ajustaICompon(f, t, construeix) {
   let ultim = null;
   for (let e = 1; e >= 0.6 - 1e-9; e -= 0.05) {
     const zonesFoto = [];
-    const blocs = construeix(e, area, zonesFoto).filter(Boolean);
+    // el logo substitueix la signatura de text: B al peu o D obrint la peça (mai tots dos)
+    const ambLogo = t.logo !== 'text';
+    let blocs = construeix(e, area, zonesFoto)
+      .filter(Boolean)
+      .map((b) => (b.signatura && ambLogo ? (t.logo === 'capcalera' ? null : logo(f, area, t, 'B')) : b))
+      .filter(Boolean);
+    if (ambLogo && t.logo === 'capcalera') blocs = [logo(f, area, t, 'D'), ...blocs];
     // el que sobre després dels blocs flexibles es reparteix entre tots els buits (mai un sol buit gran)
     const r = reparteix(blocs, area, { buitMin: Math.round(f.h * 0.012) });
     const noCap = blocs.filter((b) => b.cap === false).length;
