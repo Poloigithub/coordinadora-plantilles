@@ -1,0 +1,13 @@
+{
+  "name": "Plantilles de la Coordinadora Llibertària de Castelló",
+  "short_name": "Plantilles",
+  "lang": "ca",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F1ECE2",
+  "theme_color": "#E63A2E",
+  "icons": [
+    { "src": "icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icona-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
