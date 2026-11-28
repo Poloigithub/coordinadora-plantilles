@@ -5,6 +5,7 @@ import { data3d, midaData3d } from '../components/data3d.js';
 import { text, autofit, amplada, partix, majuscules, metriques } from '../core/text.js';
 import { midaMinimaText } from '../tokens.js';
 import { escalaTipo, ilustracio, ajustaICompon, blocImatge } from './comu.js';
+import { blocQr, CAMPS_QR } from '../components/qr.js';
 
 /**
  * Frase en majúscules ajustada a un ample (p. ex. «VAGA GENERAL»). Si ni a la mida mínima cap
@@ -49,6 +50,7 @@ export default {
       { clau: 'etiqueta2', etiqueta: 'Què', tipus: 'text', max: 40 },
       { clau: 'lloc2', etiqueta: 'Lloc', tipus: 'text', max: 60 },
     ] },
+    ...CAMPS_QR,
   ],
   il_lustracions: ['galeria', 'foto', 'cap'],
   opcions: { ilustracio: 'galeria', imatge: 'colom-volant', segonaCaixa: true, ambData3d: true },
@@ -144,6 +146,7 @@ export default {
         imatge,
         fila,
         caixes.some((x) => x.hora || x.etiqueta) ? graellaCaixes(f, area, c, caixes, { e }) : null,
+        blocQr(f, area, c, d, { e }),
         signatura(f, area, c, { max: 22 * k }),
       ];
     });

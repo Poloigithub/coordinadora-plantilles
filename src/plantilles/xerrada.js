@@ -5,6 +5,7 @@ import { text, autofit, majuscules, metriques } from '../core/text.js';
 import { midaMinimaText } from '../tokens.js';
 import { fix } from '../i18n.js';
 import { escalaTipo, ilustracio, ajustaICompon, blocImatge } from './comu.js';
+import { blocQr, CAMPS_QR } from '../components/qr.js';
 
 /** Nom de la persona ponent: 900, ajustat a l'ample. */
 function nom(f, area, c, contingut, max) {
@@ -37,6 +38,7 @@ export default {
       { clau: 'adhesiuTitol', etiqueta: 'Títol de l’adhesiu', tipus: 'text', max: 16 },
       { clau: 'adhesiuFrase', etiqueta: 'Frase', tipus: 'text', max: 70 },
     ] },
+    ...CAMPS_QR,
   ],
   il_lustracions: ['galeria', 'foto', 'cap'],
   opcions: { ilustracio: 'galeria', imatge: 'colom-posat', adhesiu: true },
@@ -108,6 +110,7 @@ export default {
         central,
         ponent,
         caixa,
+        blocQr(f, area, c, d, { e }),
         signatura(f, area, c, { max: 22 * k }),
       ];
     });

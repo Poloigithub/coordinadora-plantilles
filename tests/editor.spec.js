@@ -9,6 +9,8 @@ const PLANTILLES = {
   xerrada: 'Xerrada / acte',
   mobilitzacio: 'Mobilització',
   convocatoria: 'Convocatòria amb foto',
+  concert: 'Concert / festa / fira',
+  agenda: 'Agenda de la setmana',
   comunicat: 'Comunicat',
   cita: 'Cita o lema',
   dada: 'La dada',
@@ -403,4 +405,102 @@ test('caixa de la imatge al mòbil, amb el dit', async ({ browser }) => {
   expect(await page.locator('#avisos .avis').count()).toBe(0);
   await page.screenshot({ path: 'captures/editor/caixa-mobil.png' });
   await ctx.close();
+});
+
+
+// ---------- Codi QR ----------
+
+/** Llig el QR d'una imatge exportada (base64) amb jsQR dins del navegador. */
+async function lligQr(page, b64) {
+  await page.addScriptTag({ path: 'node_modules/jsqr/dist/jsQR.js' });
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height);
+    return window.jsQR(d.data, d.width, d.height)?.data ?? null;
+  }, b64);
+}
+
+test('codi QR: es llig bé des del fitxer exportat, en tots els temes', async ({ page }) => {
+  test.setTimeout(180_000);
+  await obri(page);
+  await page.getByRole('checkbox', { name: /Codi QR/ }).check();
+  await espera(page);
+  const url = 'https://exemple.org/inscripcio?acte=xerrada';
+  await page.getByLabel('Enllaç', { exact: true }).fill(url);
+  await page.getByLabel('Text al costat (opcional)').fill('Inscriu-te ací');
+  await espera(page);
+  expect(await page.locator('#previ svg [data-qr]').count()).toBe(1);
+  expect(await page.locator('#avisos .avis').count()).toBe(0);
+  for (const [tema, bn] of [['Roig', false], ['Invertit', false], ['Blanc', false], ['Roig', true]]) {
+    await page.getByRole('group', { name: 'Tema' }).getByRole('radio', { name: tema }).check();
+    const caixa = page.getByLabel('Versió B/N per fotocopiar');
+    if (bn) await caixa.check();
+    else await caixa.uncheck();
+    await espera(page);
+    for (const f of ['post', 'a4']) {
+      const [a] = await page.evaluate((f) => window.__editor.arxius(f, 'png'), f);
+      expect(await lligQr(page, a.b64), `${tema}${bn ? ' B/N' : ''} ${f}`).toBe(url);
+    }
+  }
+  await page.locator('#previ svg').screenshot({ path: 'captures/editor/qr-bn.png' });
+});
+
+// ---------- Carrusel ----------
+
+test('carrusel: diapositives, comptador, descàrrega en .zip i PDF de diverses pàgines, enllaç', async ({ page, context }) => {
+  test.setTimeout(240_000);
+  await obri(page);
+  await tria(page, 'Format', 'Post 4:5');
+  expect(await page.locator('#previ svg [data-comptador]').count()).toBe(0);
+  await page.getByRole('button', { name: '+ Diapositiva' }).click();
+  await espera(page);
+  await tria(page, 'Plantilla', 'Cita o lema');
+  await page.getByLabel('Frase o lema').fill('Ens volem *vives*');
+  await espera(page);
+  // comptador en la segona (l'última: sense «llisca»)
+  expect(await page.locator('#previ svg [data-comptador]').textContent()).toBe('2/2');
+  await page.getByRole('button', { name: '1 · Xerrada / acte' }).click();
+  await espera(page);
+  expect(await page.locator('#previ svg [data-comptador]').textContent()).toBe('1/2 · LLISCA →');
+  // els textos de cada diapositiva són seus
+  await expect(page.getByLabel('Titular')).toHaveValue(/Aturem-ho tot/);
+  await page.getByRole('button', { name: '2 · Cita o lema' }).click();
+  await espera(page);
+  await expect(page.getByLabel('Frase o lema')).toHaveValue('Ens volem *vives*');
+  await page.screenshot({ path: 'captures/editor/carrusel.png' });
+  // en A4 no hi ha comptador
+  await tria(page, 'Format', 'A4 vertical');
+  expect(await page.locator('#previ svg [data-comptador]').count()).toBe(0);
+  await tria(page, 'Format', 'Post 4:5');
+  // descàrrega: un .zip amb les dues
+  const d = await baixa(page);
+  expect(d.nom).toMatch(/^coordinadora-carrusel-post-.*\.zip$/);
+  const JSZip = (await import('jszip')).default;
+  const noms = Object.keys((await JSZip.loadAsync(d.buf)).files).sort();
+  expect(noms).toEqual([expect.stringMatching(/-post-.*-01\.png$/), expect.stringMatching(/-post-.*-02\.png$/)]);
+  // PDF: una pàgina per diapositiva
+  await page.getByRole('group', { name: "Tipus d'arxiu" }).getByRole('button', { name: 'PDF' }).click();
+  const p = await baixa(page);
+  expect(p.buf.toString('latin1').match(/\/Type \/Page\b/g)).toHaveLength(2);
+  // l'enllaç amb textos porta les dues diapositives
+  await page.getByLabel('Inclou els textos que has escrit').check();
+  await page.getByRole('button', { name: "Copia l'enllaç" }).click();
+  const url = await page.locator('#caixa-enllac').textContent();
+  const nova = await context.newPage();
+  await nova.goto(url);
+  await nova.waitForFunction(() => window.__editor?.llest === true);
+  await expect(nova.getByRole('button', { name: '1 · Xerrada / acte' })).toBeVisible();
+  await expect(nova.getByRole('button', { name: '2 · Cita o lema' })).toBeVisible();
+  // esborrar torna a una sola peça
+  await page.getByRole('button', { name: 'Esborra la diapositiva' }).click();
+  await espera(page);
+  await expect(page.locator('#diapos .diapo[data-diapo]')).toHaveCount(1);
+  expect(await page.locator('#previ svg [data-comptador]').count()).toBe(0);
 });

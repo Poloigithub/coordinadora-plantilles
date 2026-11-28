@@ -3,6 +3,7 @@ import { context, signatura, paragraf } from '../components/base.js';
 import { textRic } from '../components/text-ric.js';
 import { data3d, midaData3d } from '../components/data3d.js';
 import { escalaTipo, ajustaICompon } from './comu.js';
+import { blocQr, CAMPS_QR } from '../components/qr.js';
 
 export default {
   id: 'dada',
@@ -13,6 +14,7 @@ export default {
     { clau: 'xifra', etiqueta: 'Xifra', tipus: 'text', max: 7 },
     { clau: 'frase', etiqueta: 'Frase davall de la xifra', tipus: 'area', max: 110, ajuda: 'Les paraules *entre asteriscs* van destacades.' },
     { clau: 'font', etiqueta: 'Font de la dada', tipus: 'text', max: 110, ajuda: 'Sempre amb font: d’on ix la xifra.' },
+    ...CAMPS_QR,
   ],
   il_lustracions: ['cap'],
   opcions: { ilustracio: 'cap' },
@@ -50,6 +52,7 @@ export default {
         : null,
       textRic(f, area, c, d.frase, { min: 30 * k * e, max: 80 * k * e, flex: false, interlineat: 0.95 }),
       paragraf(f, area, c, d.font, { mida: 18 * k * e, pes: 800 }),
+      blocQr(f, area, c, d, { e }),
       signatura(f, area, c, { max: 22 * k }),
     ]);
   },

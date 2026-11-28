@@ -907,3 +907,50 @@ input:focus-visible {
 .barra-imatge button[hidden] {
   display: none;
 }
+
+/* Diapositives del carrusel */
+.diapos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  align-items: center;
+}
+
+.diapos button {
+  min-height: 40px;
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 900;
+  font-size: 14px;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: #fff;
+  border: 3px solid var(--ink);
+  cursor: pointer;
+}
+
+.diapos .diapo[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.diapos .afig {
+  background: var(--ground);
+}
+
+.eines-diapo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.diapos button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.diapos button:focus-visible {
+  outline: 3px dashed var(--ink);
+  outline-offset: 2px;
+}

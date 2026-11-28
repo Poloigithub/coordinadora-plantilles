@@ -37,7 +37,13 @@ const INICIAL = {
   sortida: 'png',
   textos: { va: {}, es: {} },
   opcions: {},
+  // carrusel: la diapositiva actual és la còpia de treball (plantilla, textos, opcions); la resta, ací
+  diapos: null,
+  actual: 0,
+  idDiapo: null,
 };
+
+const nouId = () => Math.random().toString(36).slice(2, 9);
 
 function llegixDesat() {
   try {
@@ -48,6 +54,7 @@ function llegixDesat() {
 }
 function desa() {
   try {
+    sincronitza();
     localStorage.setItem(CLAU_DESAT, JSON.stringify(S));
   } catch {
     /* sense emmagatzematge (navegació privada): no passa res */
@@ -69,14 +76,41 @@ function estatInicial() {
         const d = JSON.parse(url.d);
         if (d.textos) s.textos = { va: d.textos.va ?? {}, es: d.textos.es ?? {} };
         if (d.opcions) s.opcions = d.opcions;
+        if (Array.isArray(d.diapos) && d.diapos.length) {
+          s.diapos = d.diapos.map((x) => ({ id: nouId(), plantilla: PLANTILLES[x.plantilla] ? x.plantilla : 'xerrada', textos: { va: x.textos?.va ?? {}, es: x.textos?.es ?? {} }, opcions: x.opcions ?? {}, col: x.col }));
+          s.actual = Math.min(s.diapos.length - 1, Math.max(0, d.actual ?? 0));
+          Object.assign(s, { plantilla: s.diapos[s.actual].plantilla, textos: s.diapos[s.actual].textos, opcions: s.diapos[s.actual].opcions });
+        }
       } catch {
         /* enllaç trencat: ignorem els textos */
       }
     }
   }
   s.edita = s.idioma === 'es' ? 'es' : s.idioma === 'va' ? 'va' : s.edita ?? 'va';
+  if (!Array.isArray(s.diapos) || !s.diapos.length) {
+    s.diapos = [{ id: nouId(), plantilla: s.plantilla, textos: s.textos, opcions: s.opcions }];
+    s.actual = 0;
+  }
+  s.idDiapo = s.diapos[s.actual].id ?? (s.diapos[s.actual].id = nouId());
   return s;
 }
+
+// ---------- Diapositives (carrusel) ----------
+
+/** Copia la còpia de treball a la llista de diapositives. */
+function sincronitza() {
+  S.diapos[S.actual] = { id: S.idDiapo, plantilla: S.plantilla, textos: S.textos, opcions: S.opcions, col: campFoto?.col ?? S.diapos[S.actual]?.col };
+}
+/** Fa que la diapositiva `i` siga la de treball (sense repintar la interfície). */
+function activa(i) {
+  sincronitza();
+  S.actual = i;
+  const d = S.diapos[i];
+  Object.assign(S, { plantilla: d.plantilla, textos: d.textos, opcions: d.opcions, idDiapo: d.id });
+  if (campFoto) campFoto.posaCol(d.col ?? { x: 0, y: 0, escala: 1, gir: 0 });
+}
+const nDiapos = () => S.diapos.length;
+const esCarrusel = () => S.diapos.length > 1;
 
 let S = estatInicial();
 const P = () => PLANTILLES[S.plantilla];
@@ -86,7 +120,13 @@ const dades = (ll) => ({ ...opcionsP(), ...P().exemple[ll], ...S.textos[ll] });
 const caixaDe = (formatId) => opcionsP().caixa?.[formatDeLayout(formatId).id];
 const dadesFormat = (ll, formatId) => ({ ...dades(ll), caixaImatge: caixaDe(formatId) });
 const llengues = () => (S.idioma === 'both' ? ['va', 'es'] : [S.idioma]);
-const opcionsTema = (ll) => ({ tema: S.tema, paper: S.paper, bn: S.bn, idioma: ll });
+const opcionsTema = (ll) => ({
+  tema: S.tema,
+  paper: S.paper,
+  bn: S.bn,
+  idioma: ll,
+  carrusel: esCarrusel() ? { i: S.actual + 1, n: nDiapos() } : null,
+});
 
 function escriuUrl() {
   escriuEstat({ tema: S.tema, paper: S.paper, bn: S.bn, p: S.plantilla, f: S.format, lang: S.idioma });
@@ -98,17 +138,19 @@ const foto = new FotoRiso();
 let campFoto = null;
 // què hi ha carregat ara en el motor de riso: 'galeria:<id>', 'usuari' o res
 let carregat = null;
-let fitxerUsuari = null;
-let fonsUsuari = false;
-const clauImatge = () => (d_il() === 'galeria' ? `galeria:${opcionsP().imatge ?? GALERIA[0].id}` : d_il() === 'foto' ? 'usuari' : null);
+// cada diapositiva pot tindre la seua foto pujada: id de diapositiva → { fitxer, mantenirFons }
+const fotosUsuari = new Map();
+const clauImatge = () =>
+  d_il() === 'galeria' ? `galeria:${opcionsP().imatge ?? GALERIA[0].id}` : d_il() === 'foto' ? `usuari:${S.idDiapo}` : null;
 const fotoCarregada = () => carregat !== null && carregat === clauImatge();
 
 /** Carrega en el motor la imatge que toca (galeria o foto pujada), si no hi és ja. */
 async function asseguraImatge() {
   const clau = clauImatge();
   if (!clau || clau === carregat) return;
-  if (clau === 'usuari') {
-    if (fitxerUsuari) await carregaFoto(fitxerUsuari, fonsUsuari, { refrescar: false });
+  if (clau.startsWith('usuari:')) {
+    const f = fotosUsuari.get(S.idDiapo);
+    if (f) await carregaFoto(f.fitxer, f.mantenirFons, { refrescar: false });
     return;
   }
   const g = imatgeGaleria(clau.slice('galeria:'.length));
@@ -242,7 +284,7 @@ function pintaIlustracions() {
   if (!campFoto) {
     campFoto = muntaCampFoto($('camp-foto'), {
       fitxer: (f, mantenir) => carregaFoto(f, mantenir),
-      fons: (mantenir) => fitxerUsuari && carregaFoto(fitxerUsuari, mantenir),
+      fons: (mantenir) => fotosUsuari.get(S.idDiapo) && carregaFoto(fotosUsuari.get(S.idDiapo).fitxer, mantenir),
       params: programa,
       col: programa,
     });
@@ -250,13 +292,13 @@ function pintaIlustracions() {
 }
 
 async function carregaFoto(f, mantenirFons, { refrescar = true } = {}) {
-  fitxerUsuari = f;
-  fonsUsuari = mantenirFons;
-  if (carregat === 'usuari') carregat = null;
+  const id = S.idDiapo;
+  fotosUsuari.set(id, { fitxer: f, mantenirFons });
+  if (carregat === `usuari:${id}`) carregat = null;
   window.__editor.fotoProcessada = false;
   try {
     await foto.carrega(f, { mantenirFons, onProgres: (p) => campFoto.progres(p) });
-    carregat = 'usuari';
+    carregat = `usuari:${id}`;
     campFoto.mostraControls();
     if (refrescar) await refresca();
     campFoto.progres({});
@@ -311,10 +353,29 @@ function pintaSortida() {
     jpg: `JPG pesa menys.${dues ? ' Es baixa un .zip amb les dues peces.' : ''}`,
     pdf: `PDF vectorial, amb la font incrustada: ideal per a imprimir.${dues ? ' Una pàgina per idioma.' : ''}`,
   }[S.sortida];
-  $('baixa').textContent = `Descarrega ${FORMATS[S.format].nom.va} en ${S.sortida.toUpperCase()}`;
+  $('baixa').textContent = esCarrusel()
+    ? `Descarrega el carrusel (${nDiapos()}) en ${S.sortida.toUpperCase()}`
+    : `Descarrega ${FORMATS[S.format].nom.va} en ${S.sortida.toUpperCase()}`;
+}
+
+function pintaDiapos() {
+  const nom = (d) => PLANTILLES[d.plantilla]?.nom.va ?? d.plantilla;
+  sincronitza();
+  $('diapos').innerHTML =
+    S.diapos.map((d, i) => `<button type="button" class="diapo" data-diapo="${i}" aria-pressed="${i === S.actual}">${i + 1} · ${esc(nom(d))}</button>`).join('') +
+    `<button type="button" class="diapo afig" data-accio="afig">+ Diapositiva</button>` +
+    (esCarrusel()
+      ? `<span class="eines-diapo">
+          <button type="button" data-accio="esquerra" aria-label="Mou la diapositiva a l'esquerra" ${S.actual === 0 ? 'disabled' : ''}>←</button>
+          <button type="button" data-accio="dreta" aria-label="Mou la diapositiva a la dreta" ${S.actual === nDiapos() - 1 ? 'disabled' : ''}>→</button>
+          <button type="button" data-accio="duplica">Duplica</button>
+          <button type="button" data-accio="esborra">Esborra la diapositiva</button>
+        </span>`
+      : '');
 }
 
 function pintaTot() {
+  pintaDiapos();
   pintaPlantilles();
   pintaFormats();
   pintaIlustracions();
@@ -334,24 +395,45 @@ function toast(msg) {
   toast.t = setTimeout(() => t.classList.remove('visible'), 2600);
 }
 
+/** Recorre totes les diapositives (en carrusel) i torna a deixar la que hi havia. */
+async function perCadaDiapo(fn) {
+  const original = S.actual;
+  try {
+    for (let i = 0; i < nDiapos(); i++) {
+      activa(i);
+      await asseguraImatge();
+      await fn(i);
+    }
+  } finally {
+    activa(original);
+    await asseguraImatge();
+  }
+}
+
+const nomBase = () => (esCarrusel() ? 'carrusel' : S.plantilla);
+
 async function arxiusDe(formatId, sortida) {
   const out = [];
+  const layout = FORMATS[formatId].layoutDe ? FORMATS[FORMATS[formatId].layoutDe] : FORMATS[formatId];
+  const sufix = (i) => (esCarrusel() ? `-${String(i + 1).padStart(2, '0')}` : '');
   if (sortida === 'pdf') {
-    const svgs = [];
-    for (const ll of llengues()) {
-      const r = await dibuixa(ll, formatId, densitatExport(formatId, FORMATS[formatId].layoutDe ? FORMATS[FORMATS[formatId].layoutDe] : FORMATS[formatId]));
-      svgs.push(r.svg);
-    }
-    out.push({ nom: nomFitxer(S.plantilla, formatId, 'pdf'), blob: await svgsAPdf(svgs, formatId) });
+    // una pàgina per diapositiva i idioma (primer totes en valencià, després en castellà)
+    const perIdioma = Object.fromEntries(llengues().map((ll) => [ll, []]));
+    await perCadaDiapo(async () => {
+      for (const ll of llengues()) perIdioma[ll].push((await dibuixa(ll, formatId, densitatExport(formatId, layout))).svg);
+    });
+    out.push({ nom: nomFitxer(nomBase(), formatId, 'pdf'), blob: await svgsAPdf(llengues().flatMap((ll) => perIdioma[ll]), formatId) });
     return out;
   }
   const m = midaImatge(formatId);
-  for (const ll of llengues()) {
-    const layout = FORMATS[formatId].layoutDe ? FORMATS[FORMATS[formatId].layoutDe] : FORMATS[formatId];
-    const r = await dibuixa(ll, formatId, m.w / layout.w);
-    const blob = await svgAImatge(r.svg, { w: m.w, h: m.h, tipus: sortida });
-    out.push({ nom: nomFitxer(S.plantilla, formatId, sortida, { idioma: llengues().length > 1 ? ll : undefined }), blob });
-  }
+  await perCadaDiapo(async (i) => {
+    for (const ll of llengues()) {
+      const r = await dibuixa(ll, formatId, m.w / layout.w);
+      const blob = await svgAImatge(r.svg, { w: m.w, h: m.h, tipus: sortida });
+      const nom = nomFitxer(nomBase(), formatId, sortida, { idioma: llengues().length > 1 ? ll : undefined }).replace(/(\.\w+)$/, `${sufix(i)}$1`);
+      out.push({ nom, blob });
+    }
+  });
   return out;
 }
 
@@ -377,7 +459,7 @@ const baixa = () =>
   ambOcupat(async () => {
     const fitxers = await arxiusDe(S.format, S.sortida);
     if (fitxers.length === 1) descarrega(fitxers[0].blob, fitxers[0].nom);
-    else descarrega(await zip(fitxers), nomFitxer(S.plantilla, S.format, 'zip'));
+    else descarrega(await zip(fitxers), nomFitxer(nomBase(), S.format, 'zip'));
   });
 
 const baixaTots = () =>
@@ -387,7 +469,7 @@ const baixaTots = () =>
       fitxers.push(...(await arxiusDe(f, 'png')));
       if (FORMATS[f].tipus === 'impres' || FORMATS[f].layoutDe) fitxers.push(...(await arxiusDe(f, 'pdf')));
     }
-    descarrega(await zip(fitxers), nomFitxer(S.plantilla, 'tots', 'zip'));
+    descarrega(await zip(fitxers), nomFitxer(nomBase(), 'tots', 'zip'));
   });
 
 // ---------- Enllaç ----------
@@ -401,7 +483,11 @@ function enllac() {
   if (S.tema === 'invertit') p.set('paper', S.paper);
   if (S.bn) p.set('bn', '1');
   if (S.idioma !== 'va') p.set('lang', S.idioma);
-  if ($('enllac-textos').checked) p.set('d', JSON.stringify({ textos: S.textos, opcions: S.opcions }));
+  if ($('enllac-textos').checked) {
+    sincronitza();
+    const diapos = S.diapos.map(({ plantilla, textos, opcions, col }) => ({ plantilla, textos, opcions, col }));
+    p.set('d', JSON.stringify({ textos: S.textos, opcions: S.opcions, diapos: diapos.length > 1 ? diapos : undefined, actual: S.actual }));
+  }
   u.hash = p.toString();
   return u.toString();
 }
@@ -477,6 +563,36 @@ function enllaça() {
     pintaSortida();
     desa();
   });
+  $('diapos').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    sincronitza();
+    const i = S.actual;
+    if (b.dataset.diapo !== undefined) activa(+b.dataset.diapo);
+    else if (b.dataset.accio === 'afig' || b.dataset.accio === 'duplica') {
+      const copia = structuredClone(S.diapos[i]);
+      const nova =
+        b.dataset.accio === 'duplica'
+          ? { ...copia, id: nouId() }
+          : { id: nouId(), plantilla: copia.plantilla, textos: { va: {}, es: {} }, opcions: copia.opcions, col: copia.col };
+      S.diapos.splice(i + 1, 0, nova);
+      S.actual = i; // activa() sincronitza la de treball abans de canviar
+      activa(i + 1);
+    } else if (b.dataset.accio === 'esquerra' || b.dataset.accio === 'dreta') {
+      const j = b.dataset.accio === 'esquerra' ? i - 1 : i + 1;
+      [S.diapos[i], S.diapos[j]] = [S.diapos[j], S.diapos[i]];
+      S.actual = j;
+    } else if (b.dataset.accio === 'esborra' && nDiapos() > 1) {
+      fotosUsuari.delete(S.diapos[i].id);
+      S.diapos.splice(i, 1);
+      const j = Math.max(0, i - 1);
+      S.actual = j;
+      Object.assign(S, { plantilla: S.diapos[j].plantilla, textos: S.diapos[j].textos, opcions: S.diapos[j].opcions, idDiapo: S.diapos[j].id });
+    }
+    pintaTot();
+    programa();
+    $('diapos').querySelector(`[data-diapo="${S.actual}"]`)?.focus();
+  });
   $('baixa').addEventListener('click', baixa);
   $('baixa-tots').addEventListener('click', baixaTots);
   $('copia-enllac').addEventListener('click', async () => {
@@ -492,6 +608,9 @@ function enllaça() {
   $('de-zero').addEventListener('click', () => {
     if (!confirm('Vols esborrar els textos i tornar als de l’exemple?')) return;
     S = structuredClone({ ...INICIAL, plantilla: S.plantilla, format: S.format });
+    S.idDiapo = nouId();
+    S.diapos = [{ id: S.idDiapo, plantilla: S.plantilla, textos: S.textos, opcions: S.opcions }];
+    fotosUsuari.clear();
     try {
       localStorage.removeItem(CLAU_DESAT);
     } catch {

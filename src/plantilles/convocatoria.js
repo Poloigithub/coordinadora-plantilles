@@ -2,6 +2,7 @@
 import { titularDestacat, signatura, paragraf, context } from '../components/base.js';
 import { franja } from '../components/caixes.js';
 import { escalaTipo, ilustracio, ajustaICompon, blocImatge } from './comu.js';
+import { blocQr, CAMPS_QR } from '../components/qr.js';
 
 export default {
   id: 'convocatoria',
@@ -16,6 +17,7 @@ export default {
       { clau: 'lloc', etiqueta: 'Lloc', tipus: 'text', max: 50 },
       { clau: 'data', etiqueta: 'Data', tipus: 'text', max: 40 },
     ] },
+    ...CAMPS_QR,
   ],
   il_lustracions: ['galeria', 'foto', 'cap'],
   opcions: { ilustracio: 'galeria', imatge: 'coloms-neu' },
@@ -50,7 +52,8 @@ export default {
         : null,
       context(f, area, c, d.ciutat, { max: 64 * k * e }),
       d.hora || d.lloc || d.data ? franja(f, area, c, { hora: d.hora, lloc: d.lloc, data: d.data }, { e }) : null,
-      signatura(f, area, c, { max: 22 * k }),
+      blocQr(f, area, c, d, { e }),
+        signatura(f, area, c, { max: 22 * k }),
     ]);
   },
 };
