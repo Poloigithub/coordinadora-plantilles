@@ -4,7 +4,7 @@ import { graellaCaixes, adhesiu } from '../components/caixes.js';
 import { text, autofit, majuscules, metriques } from '../core/text.js';
 import { midaMinimaText } from '../tokens.js';
 import { fix } from '../i18n.js';
-import { escalaTipo, ilustracio, ajustaICompon } from './comu.js';
+import { escalaTipo, ilustracio, ajustaICompon, blocImatge } from './comu.js';
 
 /** Nom de la persona ponent: 900, ajustat a l'ample. */
 function nom(f, area, c, contingut, max) {
@@ -85,23 +85,19 @@ export default {
         10 * k * e,
       );
 
-      // zona d'il·lustració flexible; l'adhesiu s'hi solapa a la dreta
-      const central =
-        il !== 'cap' || ad
-          ? {
-              flex: { min: Math.max(ad ? ad.h : 0, area.h * 0.13 * e), max: area.h * 0.5 },
-              h: 0,
-              dibuixa: (y, h) => {
-                const out = [];
-                if (il !== 'cap') {
-                  const w = ad ? area.w * 0.66 : area.w;
-                  out.push(ilustracio(il, { x: area.x, y, w, h }, c, ctx, k, zonesFoto));
-                }
-                if (ad) out.push(ad.dibuixa(y + (il === 'cap' ? (h - ad.h) / 2 : 0)));
-                return out.join('');
-              },
-            }
-          : null;
+      // zona d'imatge (flexible o amb la mida que haja triat la usuària); l'adhesiu s'hi solapa a la dreta
+      let central = null;
+      if (il !== 'cap') {
+        const bloc = blocImatge(d, area, { min: Math.max(ad ? ad.h : 0, area.h * 0.13 * e), max: area.h * 0.5, ample: ad ? 0.66 : 1 }, (z) =>
+          ilustracio(il, z, c, ctx, k, zonesFoto),
+        );
+        central = {
+          ...bloc,
+          dibuixa: (y, h) => bloc.dibuixa(y, h) + (ad ? ad.dibuixa(y) : ''),
+        };
+      } else if (ad) {
+        central = { h: ad.h, dibuixa: (y) => ad.dibuixa(y) };
+      }
 
       const caixa = d.hora || d.dia || d.lloc ? graellaCaixes(f, area, c, [{ hora: d.hora, etiqueta: d.dia, lloc: d.lloc }], { e }) : null;
 

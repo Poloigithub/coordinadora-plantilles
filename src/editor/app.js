@@ -3,7 +3,8 @@ import { carregaFonts } from '../core/fonts.js';
 import { renderitza } from '../core/render.js';
 import { avisosDeRender } from '../core/analisi.js';
 import { estableixLlengua } from '../core/text.js';
-import { FORMATS, ORDRE_FORMATS } from '../formats.js';
+import { FORMATS, ORDRE_FORMATS, areaUtil, formatDeLayout } from '../formats.js';
+import { muntaCaixaImatge } from './caixa-imatge.js';
 import { PLANTILLES, ORDRE_PLANTILLES } from '../plantilles/index.js';
 import { llegixEstat, escriuEstat } from './estat.js';
 import { muntaSelectorTema } from './selector-tema.js';
@@ -81,6 +82,9 @@ let S = estatInicial();
 const P = () => PLANTILLES[S.plantilla];
 const opcionsP = () => ({ ...P().opcions, ...(S.opcions[S.plantilla] ?? {}) });
 const dades = (ll) => ({ ...opcionsP(), ...P().exemple[ll], ...S.textos[ll] });
+/** Mida de la caixa d'imatge triada per a este format (l'A3 comparteix la de l'A4). */
+const caixaDe = (formatId) => opcionsP().caixa?.[formatDeLayout(formatId).id];
+const dadesFormat = (ll, formatId) => ({ ...dades(ll), caixaImatge: caixaDe(formatId) });
 const llengues = () => (S.idioma === 'both' ? ['va', 'es'] : [S.idioma]);
 const opcionsTema = (ll) => ({ tema: S.tema, paper: S.paper, bn: S.bn, idioma: ll });
 
@@ -130,7 +134,7 @@ async function capaFoto(r, k) {
 async function dibuixa(ll, formatId, k) {
   estableixLlengua(ll);
   const p = P();
-  const d = dades(ll);
+  const d = dadesFormat(ll, formatId);
   const r0 = renderitza(p, d, formatId, opcionsTema(ll));
   if (!r0.zonesFoto.length) return { ...r0, capa: null };
   const capa = await capaFoto(r0, k ?? densitatPrevi(formatId));
@@ -158,7 +162,9 @@ async function refresca() {
       await asseguraImatge();
       const r = await dibuixa(S.edita, S.format);
       ultim = r;
-      $('previ').innerHTML = r.svg;
+      $('previ').querySelector('svg')?.remove();
+      $('previ').insertAdjacentHTML('afterbegin', r.svg);
+      caixaUI?.situa();
       const avisos = [...r.avisos, ...(await avisosDeRender(r))];
       if (d_il() === 'foto' && !fotoCarregada()) avisos.push({ tipus: 'sense-foto' });
       $('avisos').innerHTML = avisos
@@ -512,6 +518,32 @@ function enllaça() {
   });
 }
 
+// ---------- Caixa de la imatge (redimensionable) ----------
+
+let caixaUI = null;
+function muntaCaixa() {
+  caixaUI = muntaCaixaImatge($('previ'), {
+    zona: () => ultim?.zonesFoto?.[0] ?? null,
+    area: () => areaUtil(formatDeLayout(S.format)),
+    llig: () => caixaDe(S.format),
+    prova: (c) => {
+      estableixLlengua(S.edita);
+      const r = renderitza(P(), { ...dades(S.edita), caixaImatge: c }, S.format, opcionsTema(S.edita));
+      return !r.avisos.length;
+    },
+    posa: (c) => {
+      const op = { ...(S.opcions[S.plantilla] ?? {}) };
+      const caixa = { ...(op.caixa ?? {}) };
+      const clau = formatDeLayout(S.format).id;
+      if (c) caixa[clau] = { h: +c.h.toFixed(4), w: +(c.w ?? 1).toFixed(4), alinea: c.alinea ?? 'esquerra' };
+      else delete caixa[clau];
+      op.caixa = caixa;
+      S.opcions[S.plantilla] = op;
+      programa();
+    },
+  });
+}
+
 function muntaTema() {
   muntaSelectorTema($('selector-tema'), { tema: S.tema, paper: S.paper, bn: S.bn }, (nou) => {
     Object.assign(S, nou);
@@ -526,6 +558,7 @@ async function inici() {
   muntaTema();
   pintaTot();
   enllaça();
+  muntaCaixa();
   Object.defineProperty(window.__editor, 'estat', { get: () => structuredClone(S) });
   Object.assign(window.__editor, {
     ultim: () => ultim,

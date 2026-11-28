@@ -4,7 +4,7 @@ import { graellaCaixes } from '../components/caixes.js';
 import { data3d, midaData3d } from '../components/data3d.js';
 import { text, autofit, amplada, partix, majuscules, metriques } from '../core/text.js';
 import { midaMinimaText } from '../tokens.js';
-import { escalaTipo, ilustracio, ajustaICompon } from './comu.js';
+import { escalaTipo, ilustracio, ajustaICompon, blocImatge } from './comu.js';
 
 /**
  * Frase en majúscules ajustada a un ample (p. ex. «VAGA GENERAL»). Si ni a la mida mínima cap
@@ -119,11 +119,7 @@ export default {
 
       // la imatge ocupa tot l'ample i s'emporta l'espai que sobra
       const imatge = ambIl
-        ? {
-            flex: { min: area.h * 0.18 * e, max: area.h * 0.7 },
-            h: 0,
-            dibuixa: (y, h) => ilustracio(il, { x: area.x, y, w: area.w, h }, c, ctx, k, zonesFoto),
-          }
+        ? blocImatge(d, area, { min: area.h * 0.18 * e, max: area.h * 0.7 }, (z) => ilustracio(il, z, c, ctx, k, zonesFoto))
         : null;
       // sense imatge, la fila de la data és la que creix (el 3D es fa més gran)
       const fila = ambIl

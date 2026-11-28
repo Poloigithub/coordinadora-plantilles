@@ -46,3 +46,25 @@ export function ajustaICompon(f, t, construeix) {
   const avisos = [...ultim.r.avisos, ...Array.from({ length: ultim.noCap }, () => ({ tipus: 'no-cap' }))];
   return { svg: fons(f, t) + ultim.r.svg, avisos, zonesFoto: ultim.zonesFoto, escala: ultim.e };
 }
+
+/** Límits de la caixa d'imatge quan la usuària la redimensiona (fraccions de l'àrea útil). */
+export const LIMITS_CAIXA = { hMin: 0.1, hMax: 0.75, wMin: 0.3 };
+
+/**
+ * Bloc de la imatge. Per defecte és flexible (s'emporta l'espai que sobra). Si la usuària n'ha fixat
+ * la mida (`d.caixaImatge` = { h, w, alinea } en fraccions de l'àrea), es respecta.
+ * @param dibuixa (zona) => svg
+ */
+export function blocImatge(d, area, { min, max, ample = 1 }, dibuixa) {
+  const c = d.caixaImatge;
+  const zona = (y, h) => {
+    const w = Math.max(LIMITS_CAIXA.wMin, Math.min(1, c?.w ?? ample)) * area.w;
+    const despl = { esquerra: 0, centre: (area.w - w) / 2, dreta: area.w - w }[c?.alinea ?? 'esquerra'] ?? 0;
+    return { x: area.x + despl, y, w, h };
+  };
+  if (c?.h) {
+    const h = Math.max(LIMITS_CAIXA.hMin, Math.min(LIMITS_CAIXA.hMax, c.h)) * area.h;
+    return { h, dibuixa: (y) => dibuixa(zona(y, h)) };
+  }
+  return { flex: { min, max }, h: 0, dibuixa: (y, h) => dibuixa(zona(y, h)) };
+}

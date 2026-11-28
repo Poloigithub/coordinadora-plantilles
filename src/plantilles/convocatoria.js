@@ -1,7 +1,7 @@
 // Convocatòria amb foto (model «Pel dret a l'habitatge»): la foto en riso és la protagonista.
 import { titularDestacat, signatura, paragraf, context } from '../components/base.js';
 import { franja } from '../components/caixes.js';
-import { escalaTipo, ilustracio, ajustaICompon } from './comu.js';
+import { escalaTipo, ilustracio, ajustaICompon, blocImatge } from './comu.js';
 
 export default {
   id: 'convocatoria',
@@ -46,11 +46,7 @@ export default {
       titularDestacat(f, area, c, d.titular, { max: 170 * k * e }),
       paragraf(f, area, c, d.subtitol, { mida: 28 * k * e, pes: 800 }),
       il !== 'cap'
-        ? {
-            flex: { min: area.h * 0.22 * e, max: area.h * 0.62 },
-            h: 0,
-            dibuixa: (y, h) => ilustracio(il, { x: area.x, y, w: area.w, h }, c, ctx, k, zonesFoto),
-          }
+        ? blocImatge(d, area, { min: area.h * 0.22 * e, max: area.h * 0.62 }, (z) => ilustracio(il, z, c, ctx, k, zonesFoto))
         : null,
       context(f, area, c, d.ciutat, { max: 64 * k * e }),
       d.hora || d.lloc || d.data ? franja(f, area, c, { hora: d.hora, lloc: d.lloc, data: d.data }, { e }) : null,

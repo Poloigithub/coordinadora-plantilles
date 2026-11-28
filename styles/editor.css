@@ -831,3 +831,79 @@ input:focus-visible {
 #camp-foto[data-mode='galeria'] label:has(#foto-fons) {
   display: none;
 }
+
+/* Marc de selecció de la imatge (només en la previsualització) */
+.previ {
+  position: relative;
+}
+
+.marc-imatge {
+  position: absolute;
+  outline: 2px solid #fff;
+  box-shadow: 0 0 0 4px var(--ink);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.marc-imatge .tirador {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  padding: 0;
+  background: #fff;
+  border: 3px solid var(--ink);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* zona de toc més gran que el tirador que es veu */
+.marc-imatge .tirador::after {
+  content: '';
+  position: absolute;
+  inset: -13px;
+}
+
+.t-n { top: 0; left: 50%; cursor: ns-resize; }
+.t-s { top: 100%; left: 50%; cursor: ns-resize; }
+.t-e { top: 50%; left: 100%; cursor: ew-resize; }
+.t-w { top: 50%; left: 0; cursor: ew-resize; }
+.t-ne { top: 0; left: 100%; cursor: nesw-resize; }
+.t-sw { top: 100%; left: 0; cursor: nesw-resize; }
+.t-nw { top: 0; left: 0; cursor: nwse-resize; }
+.t-se { top: 100%; left: 100%; cursor: nwse-resize; }
+
+.barra-imatge {
+  position: absolute;
+  top: calc(100% + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+.barra-imatge button {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 4px 10px;
+  font: inherit;
+  font-weight: 900;
+  font-size: 13px;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--paper);
+  border: 2px solid #fff;
+  cursor: pointer;
+}
+
+.barra-imatge button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.barra-imatge button[hidden] {
+  display: none;
+}

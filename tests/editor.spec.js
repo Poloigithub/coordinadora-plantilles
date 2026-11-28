@@ -296,3 +296,111 @@ test('mobilització: es pot llevar el 3D i la imatge ocupa tot l’ample', async
   await tria(page, 'Il·lustració', 'Sense imatge');
   expect(await page.locator('#avisos .avis').count()).toBe(0);
 });
+
+// ---------- Caixa de la imatge redimensionable ----------
+
+const zonaImatge = (page) =>
+  page.evaluate(() => {
+    const z = window.__editor.ultim().zonesFoto[0];
+    return { ...z };
+  });
+const centreImatge = (page) =>
+  page.evaluate(() => {
+    const b = document.querySelector('#previ svg [data-foto] image, #previ svg [data-il="espera-foto"]').getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+  });
+const centreTirador = (page, t) =>
+  page.evaluate((t) => {
+    const b = document.querySelector(`.marc-imatge .t-${t}`).getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+  }, t);
+
+async function arrossega(page, de, dx, dy) {
+  await page.mouse.move(de.x, de.y);
+  await page.mouse.down();
+  await page.mouse.move(de.x + dx / 2, de.y + dy / 2, { steps: 4 });
+  await page.mouse.move(de.x + dx, de.y + dy, { steps: 4 });
+  await page.mouse.up();
+  await espera(page);
+}
+
+test('caixa de la imatge: es selecciona, s’agranda, s’estreta, s’alinea i torna a la mida automàtica', async ({ page }) => {
+  await obri(page);
+  await tria(page, 'Plantilla', 'Mobilització');
+  await expect(page.locator('.marc-imatge')).toBeHidden();
+  const c = await centreImatge(page);
+  await page.mouse.click(c.x, c.y);
+  await expect(page.locator('.marc-imatge')).toBeVisible();
+  await expect(page.locator('.marc-imatge .tirador')).toHaveCount(8);
+  const abans = await zonaImatge(page);
+
+  // més alta: tirador de baix cap avall
+  await arrossega(page, await centreTirador(page, 's'), 0, 40);
+  const alta = await zonaImatge(page);
+  expect(alta.h).toBeGreaterThan(abans.h + 20);
+  expect(await page.locator('#avisos .avis').count()).toBe(0);
+
+  // no pot créixer tant que el text no càpiga: s'atura en una mida vàlida
+  await arrossega(page, await centreTirador(page, 's'), 0, 900);
+  expect(await page.locator('#avisos .avis').count()).toBe(0);
+  expect(await revisaLimits(page, 'a4', '#previ svg')).toEqual([]);
+  const maxima = await zonaImatge(page);
+  expect(maxima.h).toBeGreaterThanOrEqual(alta.h);
+
+  // més estreta: tirador de la dreta cap a l'esquerra; apareixen els botons d'alinear
+  await arrossega(page, await centreTirador(page, 'e'), -120, 0);
+  const estreta = await zonaImatge(page);
+  expect(estreta.w).toBeLessThan(abans.w * 0.85);
+  await expect(page.getByRole('button', { name: 'Caixa al centre' })).toBeVisible();
+  await page.getByRole('button', { name: 'Caixa al centre' }).click();
+  await espera(page);
+  const centrada = await zonaImatge(page);
+  const area = (await import('../src/formats.js')).areaUtil((await import('../src/formats.js')).FORMATS.a4);
+  expect(centrada.x + centrada.w / 2).toBeCloseTo(area.x + area.w / 2, 0);
+  await page.screenshot({ path: 'captures/editor/caixa-seleccionada.png' });
+
+  // el marc no ix en el fitxer
+  const svg = await page.locator('#previ svg').innerHTML();
+  expect(svg).not.toContain('marc-imatge');
+
+  // la mida es guarda per format: en post continua sent automàtica
+  await tria(page, 'Format', 'Post 4:5');
+  expect((await page.evaluate(() => window.__editor.estat.opcions.mobilitzacio.caixa)).post).toBeUndefined();
+  await tria(page, 'Format', 'A4 vertical');
+
+  // «Mida automàtica»
+  await page.mouse.click((await centreImatge(page)).x, (await centreImatge(page)).y);
+  await page.getByRole('button', { name: 'Mida automàtica' }).click();
+  await espera(page);
+  const auto = await zonaImatge(page);
+  expect(auto.w).toBeCloseTo(abans.w, 0);
+  expect(auto.h).toBeCloseTo(abans.h, 0);
+
+  // tocar fora la desselecciona
+  await page.mouse.click(5, 5);
+  await expect(page.locator('.marc-imatge')).toBeHidden();
+});
+
+test('caixa de la imatge al mòbil, amb el dit', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  await obri(page);
+  await tria(page, 'Plantilla', 'Xerrada / acte');
+  const cdp = await ctx.newCDPSession(page);
+  const toc = (type, punts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punts.map(([x, y], id) => ({ x, y, id })) });
+  const c = await centreImatge(page);
+  await toc('touchStart', [[c.x, c.y]]);
+  await toc('touchEnd', []);
+  await expect(page.locator('.marc-imatge')).toBeVisible();
+  const abans = await zonaImatge(page);
+  const t = await centreTirador(page, 's');
+  await toc('touchStart', [[t.x, t.y]]);
+  for (let i = 1; i <= 6; i++) await toc('touchMove', [[t.x, t.y + i * 5]]);
+  await toc('touchEnd', []);
+  await espera(page);
+  const despres = await zonaImatge(page);
+  expect(despres.h).toBeGreaterThan(abans.h + 10);
+  expect(await page.locator('#avisos .avis').count()).toBe(0);
+  await page.screenshot({ path: 'captures/editor/caixa-mobil.png' });
+  await ctx.close();
+});
