@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Proves de render</title>
+    <meta name="description" content="Editor de cartells i imatges per a xarxes de la Coordinadora Llibertària de Castelló." />
+    <link rel="stylesheet" href="./styles/editor.css" />
+  </head>
+  <body>
+    <header class="capcalera">
+      <h1>Plantilles de la Coordinadora</h1>
+      <p class="estat" id="estat" role="status">Carregant les fonts…</p>
+    </header>
+    <main>
+      <section aria-labelledby="t-tema">
+        <h2 id="t-tema">Tema</h2>
+        <div id="selector-tema"></div>
+      </section>
+      <section aria-labelledby="t-formats">
+        <h2 id="t-formats">Prova de render en tots els formats</h2>
+        <div class="graella" id="previsualitzacions"></div>
+      </section>
+      <p class="enllac"><a href="./prova-riso.html">Prova de la foto en riso →</a></p>
+    </main>
+    <script type="module" src="./src/proves.js"></script>
+  </body>
+</html>

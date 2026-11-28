@@ -13,7 +13,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'unitat', testMatch: /unitat\.spec\.js/ },
-    { name: 'escriptori', testMatch: /(captures|pagina|temes|riso)\.spec\.js/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'escriptori', testMatch: /(captures|pagina|temes|riso|editor)\.spec\.js/, use: { ...devices['Desktop Chrome'] } },
     {
       name: 'mobil',
       testMatch: /(pagina|riso)\.spec\.js/,

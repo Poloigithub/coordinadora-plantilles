@@ -13,7 +13,7 @@ export function renderitza(plantilla, dades, formatId, opcions = {}) {
   const sortida = FORMATS[formatId];
   const f = formatDeLayout(formatId);
   const t = resolTema(opcions);
-  const { svg, avisos = [], zonesFoto = [] } = plantilla.render(dades, f, { colors: t, fotos: opcions.fotos ?? {} });
+  const { svg, avisos = [], zonesFoto = [] } = plantilla.render(dades, f, { colors: t, fotos: opcions.fotos ?? {}, idioma: opcions.idioma ?? 'va' });
   return {
     svg: documentSvg({ w: f.w, h: f.h }, { w: sortida.w, h: sortida.h }, defsTema(t) + svg, {
       estil: opcions.estil,

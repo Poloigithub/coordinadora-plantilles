@@ -1,7 +1,7 @@
 // Components estructurals comuns a tots els formats. `c` són sempre els tokens del tema (tokens.js).
 import { el, g, rotacio } from '../core/svg.js';
-import { text, autofit, amplada, majuscules, metriques } from '../core/text.js';
-import { TIPO, midaMinimaText } from '../tokens.js';
+import { text, autofit, amplada, partix, majuscules, metriques } from '../core/text.js';
+import { TIPO, midaMinimaText, contrast, CONTRAST_XICOTET } from '../tokens.js';
 
 const rad = (graus) => (graus * Math.PI) / 180;
 
@@ -92,4 +92,77 @@ export function context(f, area, c, contingut, { max }) {
   const { mida, cap } = autofit(t, { ampleMax: area.w, max: Math.max(max, min), min, espaiat });
   const h = mida * metriques(900).majuscula;
   return { h, cap, mida, dibuixa: (y) => text(area.x, y + h, t, { mida, espaiat, color: c.ink, sobre: c.ground }) };
+}
+
+/**
+ * Titular amb paraules destacades: «Columna *llibertària*» → «COLUMNA» gegant + banda «LLIBERTÀRIA».
+ * Les línies (Intro) fora dels asteriscs van al titular; el que hi ha entre asteriscs, a la banda.
+ */
+export function partTitular(s) {
+  const txt = String(s ?? '');
+  const banda = [...txt.matchAll(/\*([^*]+)\*/g)].map((m) => m[1].trim()).join(' ');
+  const linies = txt
+    .replace(/\*[^*]*\*/g, '\n')
+    .split('\n')
+    .map((l) => l.trim().replace(/[,;:]+$/, (m) => (m === ',' ? ',' : m)))
+    .filter(Boolean);
+  return { linies, banda };
+}
+
+/** Bloc titular + banda (la banda pot faltar). */
+export function titularDestacat(f, area, c, contingut, { max, maxBanda = 0.62 }) {
+  const { linies, banda: tBanda } = partTitular(contingut);
+  const t = titular(f, area, c, linies.length ? linies : [tBanda], { max });
+  if (!tBanda || !linies.length) return t;
+  const b = banda(f, area, c, tBanda, { max: t.mida * maxBanda });
+  const sep = t.mida * 0.12;
+  return { h: t.h + sep + b.h, cap: t.cap && b.cap, mida: t.mida, dibuixa: (y) => t.dibuixa(y) + b.dibuixa(y + t.h + sep) };
+}
+
+/** Pes del text corrent: 600 si el contrast permet text xicotet; si no, 800 (perquè compte com a «gran»). */
+export const pesCos = (fg, bg) => (fg.startsWith('url(') || contrast(fg, bg) >= CONTRAST_XICOTET ? 600 : 800);
+
+/**
+ * Paràgraf partit en línies, alineat a l'esquerra.
+ * @param opcions { mida, pes, majus, espaiat, interlineat, color, sobre }
+ */
+export function paragraf(f, area, c, contingut, { mida, pes, majus = false, espaiat = 0, interlineat = 1.22, color, sobre, ample = area.w, x = area.x } = {}) {
+  const fg = color ?? c.ink;
+  const bg = sobre ?? c.ground;
+  const p = pes ?? pesCos(fg, bg);
+  const min = midaMinimaText(fg, bg, f);
+  const m = Math.max(min, mida);
+  const tx = majus ? majuscules(contingut) : String(contingut ?? '');
+  if (!tx.trim()) return null;
+  const linies = partix(tx, { ampleMax: ample, mida: m, pes: p, espaiat });
+  const capH = m * metriques(p).majuscula;
+  const pas = m * interlineat;
+  const h = capH + pas * (linies.length - 1) + m * 0.22; // + descendents
+  const cap = linies.every((l) => amplada(l, { pes: p, mida: m, espaiat }) <= ample + 0.5);
+  return {
+    h,
+    cap,
+    dibuixa: (y) => linies.map((l, i) => text(x, y + capH + i * pas, l, { pes: p, mida: m, espaiat, color: fg, sobre: bg })).join(''),
+  };
+}
+
+/** Diversos blocs apilats com un de sol, amb separació. */
+export function pila(blocs, sep = 0) {
+  const bs = blocs.filter(Boolean);
+  if (!bs.length) return null;
+  const h = bs.reduce((s, b) => s + b.h, 0) + sep * (bs.length - 1);
+  return {
+    h,
+    cap: bs.every((b) => b.cap !== false),
+    dibuixa: (y) => {
+      let yy = y;
+      return bs
+        .map((b) => {
+          const o = b.dibuixa(yy, b.h);
+          yy += b.h + sep;
+          return o;
+        })
+        .join('');
+    },
+  };
 }

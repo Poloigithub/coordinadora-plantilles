@@ -11,6 +11,7 @@ export default defineConfig({
       input: {
         index: resolve(import.meta.dirname, 'index.html'),
         riso: resolve(import.meta.dirname, 'prova-riso.html'),
+        proves: resolve(import.meta.dirname, 'proves.html'),
       },
     },
   },

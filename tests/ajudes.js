@@ -2,7 +2,7 @@
 import { FORMATS, formatDeLayout, areaUtil } from '../src/formats.js';
 
 export async function esperaLlest(page) {
-  await page.goto('./');
+  await page.goto('./proves.html');
   await page.waitForFunction(() => window.__coordinadora?.llest === true);
 }
 
@@ -46,5 +46,38 @@ export async function revisaLimits(page, formatId, selector) {
     { selector, area, tol: 2 },
   );
 }
+
+/** Contrast de cada <text> contra el color que té davall (data-sobre), amb la regla gran/xicotet. */
+export async function revisaContrast(page, ampleFormat, selector = '#peca svg') {
+  return page.evaluate(({ ample, selector }) => {
+    const lum = (hex) => {
+      const n = parseInt(hex.slice(1), 16);
+      const c = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * c((n >> 16) & 255) + 0.7152 * c((n >> 8) & 255) + 0.0722 * c(n & 255);
+    };
+    const ratio = (a, b) => {
+      const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+      return (x + 0.05) / (y + 0.05);
+    };
+    const errors = [];
+    const textos = [...document.querySelectorAll(`${selector} text:not([data-decoratiu])`)];
+    for (const t of textos) {
+      const fg = t.getAttribute('fill');
+      const bg = t.getAttribute('data-sobre');
+      const mida = +t.getAttribute('font-size');
+      const pes = +t.getAttribute('font-weight');
+      if (!bg) {
+        errors.push({ text: t.textContent, motiu: 'sense data-sobre' });
+        continue;
+      }
+      const gran = pes >= 800 && mida >= ample * 0.03;
+      const minim = gran ? 3 : 4.5;
+      const r = ratio(fg, bg);
+      if (r < minim) errors.push({ text: t.textContent, fg, bg, mida, r: +r.toFixed(2), minim });
+    }
+    return { errors, n: textos.length };
+  }, { ample: ampleFormat, selector });
+}
+
 
 export { FORMATS };

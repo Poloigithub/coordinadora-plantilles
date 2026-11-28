@@ -1,6 +1,6 @@
 // Caixes d'hora i lloc (graella de 1 o 2 columnes) i adhesiu girat +5°.
 import { el, g, rotacio } from '../core/svg.js';
-import { text, autofit, partix, majuscules, metriques } from '../core/text.js';
+import { text, autofit, amplada, partix, majuscules, metriques } from '../core/text.js';
 import { TIPO, midaMinimaText } from '../tokens.js';
 
 const rad = (graus) => (graus * Math.PI) / 180;
@@ -13,7 +13,7 @@ const colorsCaixa = (t, tipus) =>
  * Una caixa: hora enorme + etiqueta en majúscules + lloc.
  * @returns { w, h, cap, dibuixa(x, y, hFinal) }
  */
-export function caixa(f, ample, t, { hora, etiqueta, lloc }, tipus = 1) {
+export function caixa(f, ample, t, { hora, etiqueta, lloc }, tipus = 1, e = 1) {
   const c = colorsCaixa(t, tipus);
   const k = f.w / 794;
   const vora = c.vora && c.vora !== c.bg ? (f.tipus === 'xarxes' ? 6 : 5) : 0;
@@ -22,23 +22,26 @@ export function caixa(f, ample, t, { hora, etiqueta, lloc }, tipus = 1) {
   const minim = midaMinimaText(c.fg, c.bg, f);
 
   const tHora = majuscules(hora).replace('H', 'h');
-  const fHora = autofit(tHora, { ampleMax: dins, max: 120 * k, min: minim * 2 });
+  const fHora = autofit(tHora, { ampleMax: dins, max: 120 * k * e, min: minim * 2 });
   const capHora = fHora.mida * metriques(900).majuscula;
 
   const tEtiq = majuscules(etiqueta);
   const espEtiq = 0.02;
-  const fEtiq = autofit(tEtiq, { ampleMax: dins, max: Math.max(minim, 24 * k), min: minim, pes: 800, espaiat: espEtiq });
+  // en una línia si cap a la mida mínima; si no, es parteix en dues o més línies
+  const fEtiq = autofit(tEtiq, { ampleMax: dins, max: Math.max(minim, 24 * k * e), min: minim, pes: 800, espaiat: espEtiq });
+  const linEtiq = !tEtiq ? [] : fEtiq.cap ? [tEtiq] : partix(tEtiq, { ampleMax: dins, mida: fEtiq.mida, pes: 800, espaiat: espEtiq });
   const capEtiq = fEtiq.mida * metriques(800).majuscula;
+  const pasEtiq = fEtiq.mida * 1.12;
 
-  const midaLloc = Math.max(minim, 22 * k);
+  const midaLloc = Math.max(minim, 22 * k * e);
   const linLloc = lloc ? partix(lloc, { ampleMax: dins, mida: midaLloc, pes: 800 }) : [];
   const capLloc = midaLloc * metriques(800).majuscula;
   const pasLloc = midaLloc * 1.15;
 
   const sep = 12 * k;
-  const hContingut = capHora + (tEtiq ? sep * 1.4 + capEtiq : 0) + (linLloc.length ? sep + capLloc + pasLloc * (linLloc.length - 1) : 0);
+  const hContingut = capHora + (linEtiq.length ? sep * 1.4 + capEtiq + pasEtiq * (linEtiq.length - 1) : 0) + (linLloc.length ? sep + capLloc + pasLloc * (linLloc.length - 1) : 0);
   const h = hContingut + 2 * pad;
-  const cap = fHora.cap && fEtiq.cap;
+  const cap = fHora.cap && linEtiq.every((l) => amplada(l, { pes: 800, mida: fEtiq.mida, espaiat: espEtiq }) <= dins + 0.5);
 
   return {
     w: ample,
@@ -58,9 +61,12 @@ export function caixa(f, ample, t, { hora, etiqueta, lloc }, tipus = 1) {
       ];
       let yy = y + pad + capHora;
       parts.push(text(x + pad, yy, tHora, { mida: fHora.mida, espaiat: -0.03, color: c.fg, sobre: c.bg }));
-      if (tEtiq) {
+      if (linEtiq.length) {
         yy += sep * 1.4 + capEtiq;
-        parts.push(text(x + pad, yy, tEtiq, { pes: 800, mida: fEtiq.mida, espaiat: espEtiq, color: c.fg, sobre: c.bg }));
+        linEtiq.forEach((l, i) =>
+          parts.push(text(x + pad, yy + i * pasEtiq, l, { pes: 800, mida: fEtiq.mida, espaiat: espEtiq, color: c.fg, sobre: c.bg })),
+        );
+        yy += pasEtiq * (linEtiq.length - 1);
       }
       if (linLloc.length) {
         yy += sep + capLloc;
@@ -74,11 +80,11 @@ export function caixa(f, ample, t, { hora, etiqueta, lloc }, tipus = 1) {
 }
 
 /** Graella de 1 o 2 caixes (la 1a de tipus 1, la 2a de tipus 2), d'igual alçada. */
-export function graellaCaixes(f, area, t, dades) {
+export function graellaCaixes(f, area, t, dades, { e = 1 } = {}) {
   const n = dades.length;
   const gap = Math.round(f.w * 0.03);
   const ample = n > 1 ? (area.w - gap) / 2 : area.w;
-  const caixes = dades.map((d, i) => caixa(f, ample, t, d, i === 0 ? 1 : 2));
+  const caixes = dades.map((d, i) => caixa(f, ample, t, d, i === 0 ? 1 : 2, e));
   const h = Math.max(...caixes.map((c) => c.h));
   return {
     h,

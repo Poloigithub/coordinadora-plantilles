@@ -4,25 +4,97 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Plantilles de la Coordinadora</title>
-    <meta name="description" content="Editor de cartells i imatges per a xarxes de la Coordinadora Llibertària de Castelló." />
+    <meta name="description" content="Editor de cartells i imatges per a xarxes de la Coordinadora Llibertària de Castelló: tria una plantilla, posa-hi la informació i descarrega-la." />
     <link rel="stylesheet" href="./styles/editor.css" />
   </head>
-  <body>
+  <body class="editor">
     <header class="capcalera">
-      <h1>Plantilles de la Coordinadora</h1>
-      <p class="estat" id="estat" role="status">Carregant les fonts…</p>
+      <h1>Plantilles <span>Coordinadora Llibertària de Castelló</span></h1>
+      <p class="estat" id="estat" role="status">Carregant…</p>
     </header>
-    <main>
-      <section aria-labelledby="t-tema">
-        <h2 id="t-tema">Tema</h2>
-        <div id="selector-tema"></div>
+
+    <main class="app">
+      <section class="previ-col" aria-label="Previsualització">
+        <div class="previ-enganxat">
+          <div class="previ-cap">
+            <button type="button" class="boto petit" id="plega" aria-expanded="true" aria-controls="escenari">Amaga la previsualització</button>
+          </div>
+          <div class="escenari" id="escenari"><div class="previ" id="previ"></div></div>
+        </div>
+        <div class="avisos" id="avisos" aria-live="polite"></div>
+        <div class="descarrega">
+          <h2 class="titolet">Arxiu</h2>
+          <div class="seg seg3" id="sortida" role="group" aria-label="Tipus d'arxiu">
+            <button type="button" data-sortida="png">PNG</button>
+            <button type="button" data-sortida="jpg">JPG</button>
+            <button type="button" data-sortida="pdf">PDF</button>
+          </div>
+          <p class="ajuda" id="sortida-ajuda"></p>
+          <button type="button" class="boto principal" id="baixa">Descarrega</button>
+          <button type="button" class="boto" id="baixa-tots">Tots els formats (.zip)</button>
+        </div>
       </section>
-      <section aria-labelledby="t-formats">
-        <h2 id="t-formats">Prova de render en tots els formats</h2>
-        <div class="graella" id="previsualitzacions"></div>
+
+      <section class="controls" aria-label="Opcions">
+        <fieldset class="pas">
+          <legend>1 · Plantilla</legend>
+          <div class="seg plantilles" id="plantilles" role="group" aria-label="Plantilla"></div>
+          <h3 class="titolet">Format</h3>
+          <div class="seg" id="formats" role="group" aria-label="Format"></div>
+          <p class="ajuda" id="format-ajuda"></p>
+        </fieldset>
+
+        <fieldset class="pas">
+          <legend>2 · Imatge</legend>
+          <div class="seg" id="ilustracions" role="group" aria-label="Il·lustració"></div>
+          <div id="camp-foto" hidden></div>
+        </fieldset>
+
+        <fieldset class="pas">
+          <legend>3 · Textos</legend>
+          <h3 class="titolet">Idioma de la peça</h3>
+          <div class="seg seg3" id="idiomes" role="group" aria-label="Idioma de la peça">
+            <button type="button" data-idioma="va">Valencià</button>
+            <button type="button" data-idioma="es">Castellano</button>
+            <button type="button" data-idioma="both">Les dues</button>
+          </div>
+          <div id="edita-caixa" hidden>
+            <h3 class="titolet">Estàs escrivint en</h3>
+            <div class="seg" id="edita" role="group" aria-label="Idioma que estàs escrivint">
+              <button type="button" data-edita="va">Valencià</button>
+              <button type="button" data-edita="es">Castellano</button>
+            </div>
+            <p class="ajuda">Es descarrega una peça en cada idioma.</p>
+          </div>
+          <div id="camps" class="camps"></div>
+          <p class="ajuda">Posa <b>*entre asteriscs*</b> el que vols en la banda del titular. Amb Intro forces un salt de línia.</p>
+        </fieldset>
+
+        <fieldset class="pas">
+          <legend>4 · Acabat</legend>
+          <div id="selector-tema"></div>
+        </fieldset>
+
+        <fieldset class="pas">
+          <legend>5 · Comparteix</legend>
+          <p class="ajuda">Un enllaç que obri aquesta plantilla amb este format i este tema. Per a enviar pel grup: «feu el vostre cartell amb este enllaç».</p>
+          <label class="interruptor"><input type="checkbox" id="enllac-textos"> Inclou els textos que has escrit</label>
+          <div class="fila-botons">
+            <button type="button" class="boto" id="copia-enllac">Copia l'enllaç</button>
+            <button type="button" class="boto" id="de-zero">Comença de zero</button>
+          </div>
+          <p class="caixa-enllac" id="caixa-enllac"></p>
+        </fieldset>
       </section>
-      <p class="enllac"><a href="./prova-riso.html">Prova de la foto en riso →</a></p>
     </main>
-    <script type="module" src="./src/main.js"></script>
+
+    <footer class="peu">
+      Editor de plantilles de la Coordinadora Llibertària de Castelló. Tot es fa al navegador: les fotos no ixen del teu dispositiu.
+      Abans de publicar: repassa els textos i difumina les cares que calga.
+      <a href="https://github.com/Poloigithub/coordinadora-plantilles">Codi font</a> (AGPL-3.0) · retall de fons amb
+      <a href="https://github.com/imgly/background-removal-js">@imgly/background-removal</a>.
+    </footer>
+    <div class="avis-flotant" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="./src/editor/app.js"></script>
   </body>
 </html>

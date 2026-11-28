@@ -445,3 +445,344 @@ input:focus-visible {
 [hidden] {
   display: none !important;
 }
+
+/* ---------- Editor ---------- */
+.capcalera h1 span {
+  display: block;
+  font-size: 0.42em;
+  letter-spacing: 0.04em;
+  margin-top: 6px;
+  font-weight: 800;
+}
+
+.app {
+  display: grid;
+  gap: 24px;
+  padding-top: 16px;
+  max-width: 1400px;
+}
+
+.previ-col {
+  min-width: 0;
+}
+
+.previ-cap {
+  display: none;
+}
+
+.escenari {
+  background: #e3ded3;
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+}
+
+.escenari .previ svg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(100vh - 120px);
+  outline: 0;
+  box-shadow: none;
+}
+
+.avisos .avis,
+.avisos .avis-suau {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  font-weight: 800;
+}
+
+.avisos .avis {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.avisos .avis-suau {
+  border: 3px solid var(--ink);
+}
+
+.descarrega {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.titolet {
+  margin: 16px 0 8px;
+  font-weight: 900;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.descarrega .titolet {
+  margin-top: 0;
+}
+
+.seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.seg3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.seg button {
+  min-height: 48px;
+  padding: 8px 10px;
+  font: inherit;
+  font-weight: 900;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  background: #fff;
+  border: 3px solid var(--ink);
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.seg button small {
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.seg button:focus-visible,
+.boto:focus-visible {
+  outline: 3px dashed var(--ink);
+  outline-offset: 3px;
+}
+
+.plantilles button {
+  justify-items: start;
+  text-align: left;
+  padding: 10px 12px;
+}
+
+.boto.principal {
+  min-height: 56px;
+  font-size: 18px;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.boto.principal:disabled,
+.boto:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.boto.petit {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.controls {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pas {
+  margin: 0;
+  border: 0;
+  background: #fff;
+  padding: 16px;
+  min-width: 0;
+}
+
+.pas > legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+
+.pas > legend + * {
+  clear: both;
+}
+
+.camps {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.camp {
+  display: grid;
+  gap: 6px;
+}
+
+.camp label,
+.grup legend {
+  font-weight: 800;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.camp input,
+.camp textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 17px;
+  padding: 10px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: #fff;
+  color: #111;
+}
+
+.camp textarea {
+  resize: vertical;
+  min-height: 3.2em;
+}
+
+.camp .ajuda,
+.pas .ajuda {
+  margin: 0;
+  font-size: 14px;
+}
+
+.pas > .ajuda {
+  margin-top: 12px;
+}
+
+.grup {
+  border: 3px solid var(--ink);
+  padding: 10px 12px 12px;
+  margin: 0;
+  min-width: 0;
+}
+
+.grup legend {
+  padding: 0 6px;
+}
+
+.grup-camps {
+  display: grid;
+  gap: 10px;
+}
+
+.fila-botons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.caixa-enllac {
+  margin: 12px 0 0;
+  word-break: break-all;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.caixa-enllac:empty {
+  display: none;
+}
+
+.avis-flotant {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%) translateY(150%);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px 18px;
+  font-weight: 900;
+  text-transform: uppercase;
+  transition: transform 0.2s;
+  z-index: 10;
+  max-width: calc(100% - 32px);
+}
+
+.avis-flotant.visible {
+  transform: translateX(-50%) translateY(0);
+}
+
+.camp-foto legend {
+  display: none;
+}
+
+#camp-foto {
+  margin-top: 12px;
+}
+
+@media (min-width: 960px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
+    align-items: start;
+  }
+  .previ-col {
+    position: sticky;
+    top: 16px;
+  }
+  .escenari .previ svg {
+    max-height: calc(100vh - 330px);
+  }
+}
+
+@media (max-width: 959px) {
+  /* la previsualització queda fixa a dalt (i es pot plegar); la resta va a sota */
+  .previ-col {
+    display: contents;
+  }
+  .previ-enganxat {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--fons-ui);
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 0 var(--gutter) 8px;
+    border-bottom: 3px solid var(--ink);
+  }
+  .previ-cap {
+    display: flex;
+    justify-content: flex-end;
+    padding: 8px 0;
+  }
+  .escenari {
+    padding: 8px;
+  }
+  .escenari .previ svg {
+    max-height: 40vh;
+  }
+  .app {
+    gap: 16px;
+  }
+}
+
+.avis-flotant:not(.visible) {
+  visibility: hidden;
+}
+
+@media (max-width: 440px) {
+  .seg3 button {
+    font-size: 13px;
+    padding: 8px 4px;
+    letter-spacing: 0;
+  }
+  .seg button {
+    font-size: 14px;
+  }
+}
