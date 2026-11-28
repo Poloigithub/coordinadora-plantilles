@@ -18,7 +18,7 @@ const colom = b64('public/galeria/riso/colom-volant.png'); // 1100×615, tinta b
 function logoB(cx, y, ample) {
   const [vx, vy, vw] = LOGO_B.viewBox;
   const s = ample / (vw + 2 * vx);
-  return `<g transform="translate(${cx - ample / 2} ${y}) scale(${s})" fill="${PALETA.blau}">${LOGO_B.camins.map((c) => `<path d="${c.d}"${c.regla ? ` fill-rule="${c.regla}"` : ''}/>`).join('')}</g>`;
+  return `<g transform="translate(${cx - ample / 2} ${y}) scale(${s})" fill="${PALETA.blau}">${LOGO_B.camins.map((c) => `<path d="${c.d}"${c.regla ? ` fill-rule="${c.regla}"` : ''}${c.transform ? ` transform="${c.transform}"` : ''}/>`).join('')}</g>`;
 }
 
 const W = 2400;

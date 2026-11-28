@@ -32,7 +32,7 @@ export function logo(f, area, c, tipus = 'B') {
       const x = tipus === 'D' ? area.x : area.x + (area.w - contingut * s) / 2;
       return g({ transform: `translate(${(x - 0 * s).toFixed(2)} ${(y - vy * s).toFixed(2)}) scale(${s.toFixed(5)})`, 'data-logo': tipus, fill: c.ink }, [
         el('title', {}, 'Coordinadora Llibertària de Castelló'),
-        ...L.camins.map((p) => el('path', { d: p.d, 'fill-rule': p.regla ?? undefined })),
+        ...L.camins.map((p) => el('path', { d: p.d, 'fill-rule': p.regla ?? undefined, transform: p.transform ?? undefined })),
       ]);
     },
   };

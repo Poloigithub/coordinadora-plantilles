@@ -960,3 +960,12 @@ input:focus-visible {
 #camp-foto[data-mode='galeria'] .estil-foto + .ajuda {
   display: none;
 }
+
+/* logo B a la capçalera de l'editor (el SVG ja porta l'àrea de respecte) */
+.logo-capcalera {
+  display: block;
+  width: 460px;
+  max-width: calc(100vw - 2 * var(--gutter) + 12px);
+  height: auto;
+  margin: 6px 0 0 -13px;
+}

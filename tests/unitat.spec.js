@@ -108,3 +108,15 @@ test('banda: els accents de les majúscules queden dins del rectangle', async ()
   // l'accent arriba a ≈ 0,9 em per damunt de la línia base
   expect(base - mida * 0.9).toBeGreaterThanOrEqual(yRect);
 });
+
+test('logo: la banda conserva el gir de −2° dels SVG oficials', async () => {
+  const { LOGO_B, LOGO_D } = await import('../src/logos.js');
+  const { logo } = await import('../src/components/logo.js');
+  const { tema } = await import('../src/tokens.js');
+  const { FORMATS, areaUtil } = await import('../src/formats.js');
+  for (const L of [LOGO_B, LOGO_D]) expect(L.camins.some((c) => /rotate\(-2 /.test(c.transform ?? ''))).toBe(true);
+  for (const t of ['B', 'D']) {
+    const svg = logo(FORMATS.a4, areaUtil(FORMATS.a4), tema(), t).dibuixa(0);
+    expect(svg, t).toMatch(/<path[^>]*transform="rotate\(-2 /);
+  }
+});
