@@ -962,10 +962,32 @@ input:focus-visible {
 }
 
 /* logo B a la capçalera de l'editor (el SVG ja porta l'àrea de respecte) */
+/* Capçalera de l'editor compacta: «PLANTILLES» i el logo B en una sola línia.
+   El SVG porta l'àrea de respecte (≈ 29% de l'alçada dalt i baix, 3% als costats): els marges
+   negatius la retallen a la vista sense tocar el fitxer oficial. */
+.editor .capcalera {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  align-items: center;
+}
+
+.editor .capcalera h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+
 .logo-capcalera {
   display: block;
-  width: 460px;
-  max-width: calc(100vw - 2 * var(--gutter) + 12px);
+  width: 340px;
+  max-width: calc(100vw - 2 * var(--gutter) + 20px);
   height: auto;
-  margin: 6px 0 0 -13px;
+  margin: -11px -10px -11px -10px;
+}
+
+@media (max-width: 600px) {
+  .logo-capcalera {
+    width: 300px;
+  }
 }
