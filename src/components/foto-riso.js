@@ -20,7 +20,6 @@ export function fotoRiso(zona, capa, { id = `foto-${++comptador}` } = {}) {
         height: zona.h,
         href: capa.href,
         preserveAspectRatio: 'none',
-        style: 'image-rendering:pixelated',
       }),
     ]),
   ].join('');

@@ -38,8 +38,8 @@ export default {
       { clau: 'adhesiuFrase', etiqueta: 'Frase', tipus: 'text', max: 70 },
     ] },
   ],
-  il_lustracions: ['casa', 'banderes', 'foto', 'cap'],
-  opcions: { ilustracio: 'casa', adhesiu: true },
+  il_lustracions: ['galeria', 'foto', 'cap'],
+  opcions: { ilustracio: 'galeria', imatge: 'colom-posat', adhesiu: true },
   exemple: {
     va: {
       context: "Vaga general per l'habitatge",
@@ -72,7 +72,7 @@ export default {
   render(d, f, ctx) {
     const c = ctx.colors;
     const k = escalaTipo(f);
-    const il = d.ilustracio ?? 'casa';
+    const il = d.ilustracio ?? 'galeria';
     return ajustaICompon(f, c, (e, area, zonesFoto) => {
       const ad = d.adhesiu && d.adhesiuTitol ? adhesiu(f, area, c, { titol: d.adhesiuTitol, frase: d.adhesiuFrase }) : null;
       const quiTitol = [d.tipus, d.ponent ? fix(ctx.idioma, 'acarrec') : ''].filter(Boolean).join(' ');
@@ -94,10 +94,10 @@ export default {
               dibuixa: (y, h) => {
                 const out = [];
                 if (il !== 'cap') {
-                  const w = ad && il !== 'foto' ? area.w * 0.62 : area.w;
+                  const w = ad ? area.w * 0.66 : area.w;
                   out.push(ilustracio(il, { x: area.x, y, w, h }, c, ctx, k, zonesFoto));
                 }
-                if (ad) out.push(ad.dibuixa(y + (il === 'cap' ? (h - ad.h) / 2 : il === 'foto' ? h - ad.h : 0)));
+                if (ad) out.push(ad.dibuixa(y + (il === 'cap' ? (h - ad.h) / 2 : 0)));
                 return out.join('');
               },
             }

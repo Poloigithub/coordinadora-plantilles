@@ -125,11 +125,24 @@ function percentil(hist, total, q) {
  * Part de l'etapa A que no depén dels controls: es calcula una vegada per foto.
  * @param rgba Uint8ClampedArray (w·h·4) ja retallada i a l'ample de treball
  */
-export function preparaFoto(rgba, w, h, params = PARAMS_RISO) {
+export function preparaFoto(rgba, w, h, params = PARAMS_RISO, { fonsBlanc = false } = {}) {
   const n = w * h;
   const alfa = new Uint8Array(n);
   for (let i = 0; i < n; i++) alfa[i] = rgba[i * 4 + 3];
-  const lum = enfoca(equalitza(grisos(rgba, n)), w, h, params.enfocament);
+  // Opció (galeria): el que és transparent compta com a paper blanc i no com a negre. Així una silueta
+  // fosca retallada no queda «buida» en equalitzar. Per defecte, false: igual que riso.py.
+  let font = rgba;
+  if (fonsBlanc) {
+    font = new Uint8ClampedArray(rgba.length);
+    for (let i = 0; i < rgba.length; i += 4) {
+      const a = rgba[i + 3] / 255;
+      font[i] = rgba[i] * a + 255 * (1 - a);
+      font[i + 1] = rgba[i + 1] * a + 255 * (1 - a);
+      font[i + 2] = rgba[i + 2] * a + 255 * (1 - a);
+      font[i + 3] = rgba[i + 3];
+    }
+  }
+  const lum = enfoca(equalitza(grisos(font, n)), w, h, params.enfocament);
   const vora = desenfoca(alfa, w, h, params.vora.desenfoc);
   return { w, h, lum, alfa, vora };
 }

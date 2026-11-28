@@ -5,7 +5,14 @@ import { readFileSync } from 'node:fs';
 import { revisaLimits, revisaContrast } from './ajudes.js';
 import { FORMATS, ORDRE_FORMATS, formatDeLayout } from '../src/formats.js';
 
-const PLANTILLES = { xerrada: 'Xerrada / acte', mobilitzacio: 'Mobilització' };
+const PLANTILLES = {
+  xerrada: 'Xerrada / acte',
+  mobilitzacio: 'Mobilització',
+  convocatoria: 'Convocatòria amb foto',
+  comunicat: 'Comunicat',
+  cita: 'Cita o lema',
+  dada: 'La dada',
+};
 const nomFormat = (id) => FORMATS[id].nom.va;
 
 async function obri(page, hash = '') {
@@ -20,11 +27,9 @@ async function obri(page, hash = '') {
   await page.goto(`./${hash}`);
   await page.waitForFunction(() => window.__editor?.llest === true);
 }
-const espera = (page) => page.waitForFunction(() => window.__editor.llest === true);
+const espera = (page) => page.evaluate(() => window.__editor.espera());
 async function tria(page, grup, nom) {
-  await page.evaluate(() => (window.__editor.llest = false));
   await page.getByRole('group', { name: grup, exact: true }).getByRole('button', { name: nom }).first().click();
-  await page.waitForTimeout(60);
   await espera(page);
 }
 
@@ -140,7 +145,11 @@ test('descàrregues: mides exactes i PDF vectorial amb Archivo', async ({ page }
   expect(+caixa[2]).toBeCloseTo(841.89, 1);
   expect(pdf).toMatch(/\/FontFile2/);
   expect(pdf).toMatch(/\/BaseFont \/[A-Za-z0-9+]*Archivo/);
-  expect(pdf).not.toMatch(/\/Subtype \/Image/); // sense foto, tot és vectorial
+  // el text és vectorial (font incrustada); l'única imatge és la capa de riso de la foto de la galeria
+  // (un PNG amb transparència entra com a imatge + la seua màscara alfa, /SMask)
+  expect(pdf.match(/\/Subtype \/Image/g) ?? []).toHaveLength(2);
+  expect(pdf).toMatch(/\/SMask/);
+  expect(pdf).toMatch(/\/Font\b/);
   // A3 PDF
   await tria(page, 'Format', 'A3 vertical');
   d = await baixa(page);
@@ -219,4 +228,38 @@ test('mòbil: sense scroll horitzontal, previsualització plegable i descàrrega
   const d = await baixa(page);
   expect(midaImatge(d.buf)).toEqual({ tipus: 'png', w: 1080, h: 1350 });
   await ctx.close();
+});
+
+test('les sis plantilles en tots els temes: contrast, roig ≤ 25% en Blanc i res fora', async ({ page }) => {
+  test.setTimeout(300_000);
+  await obri(page);
+  const temes = [
+    ['Roig', null, false],
+    ['Invertit', 'Crema', false],
+    ['Invertit', 'Blanc', false],
+    ['Blanc', null, false],
+    ['Roig', null, true],
+  ];
+  for (const [id, nom] of Object.entries(PLANTILLES)) {
+    await tria(page, 'Plantilla', nom);
+    for (const [tema, paper, bn] of temes) {
+      await page.getByRole('group', { name: 'Tema' }).getByRole('radio', { name: tema }).check();
+      if (paper) await page.getByRole('group', { name: 'Paper' }).getByRole('radio', { name: paper }).check();
+      const bnCaixa = page.getByLabel('Versió B/N per fotocopiar');
+      if (bn) await bnCaixa.check();
+      else await bnCaixa.uncheck();
+      await espera(page);
+      for (const f of ['a4', 'post', 'story']) {
+        await tria(page, 'Format', nomFormat(f));
+        const etiqueta = `${id} ${tema}${paper ? `-${paper}` : ''}${bn ? ' B/N' : ''} ${f}`;
+        expect(await page.locator('#avisos .avis').allTextContents(), etiqueta).toEqual([]);
+        const { errors } = await revisaContrast(page, formatDeLayout(f).w, '#previ svg');
+        expect(errors, `${etiqueta}: contrast`).toEqual([]);
+        expect(await revisaLimits(page, f, '#previ svg'), `${etiqueta}: fora`).toEqual([]);
+        if (f === 'post') await page.locator('#previ svg').screenshot({ path: `captures/editor-temes/${id}-${tema.toLowerCase()}${paper ? `-${paper.toLowerCase()}` : ''}${bn ? '-bn' : ''}.png` });
+      }
+    }
+    await page.getByLabel('Versió B/N per fotocopiar').uncheck();
+    await page.getByRole('group', { name: 'Tema' }).getByRole('radio', { name: 'Roig' }).check();
+  }
 });

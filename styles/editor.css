@@ -786,3 +786,48 @@ input:focus-visible {
     font-size: 14px;
   }
 }
+
+/* Galeria d'imatges en riso */
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.galeria button {
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+  background: #fff;
+  border: 3px solid var(--paper);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--ink);
+  text-align: left;
+}
+
+.galeria button[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+
+.galeria button:focus-visible {
+  outline: 3px dashed var(--ink);
+  outline-offset: 2px;
+}
+
+.galeria img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 11;
+  object-fit: cover;
+}
+
+/* amb la galeria, el formulari de la foto no mostra la pujada */
+#camp-foto[data-mode='galeria'] label[for='foto-fitxer'],
+#camp-foto[data-mode='galeria'] label:has(#foto-fons) {
+  display: none;
+}

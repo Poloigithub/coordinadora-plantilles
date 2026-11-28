@@ -2,25 +2,26 @@
 import { areaUtil } from '../formats.js';
 import { fons } from '../components/base.js';
 import { reparteix } from '../core/layout.js';
-import { banderes, casa } from '../components/ilustracions.js';
+import { defsMigTo } from '../components/ilustracions.js';
+import { el } from '../core/svg.js';
 import { fotoRiso } from '../components/foto-riso.js';
 
 /** Escala de la lletra respecte de l'A4 (794 px d'ample). Els formats de xarxes creixen proporcionalment. */
 export const escalaTipo = (f) => f.w / 794;
 
-export const IL_LUSTRACIONS = ['casa', 'banderes', 'foto', 'cap'];
+export const IL_LUSTRACIONS = ['galeria', 'foto', 'cap'];
 
 /**
- * Dibuixa la il·lustració triada dins d'una zona. Si és la foto, registra la zona perquè l'editor
- * hi calcule la capa de riso, i la pinta si ja la té.
+ * Dibuixa la imatge triada dins d'una zona: una foto de la galeria o una de pujada, en riso. Registra
+ * la zona perquè l'editor hi calcule la capa de tinta, i la pinta si ja la té.
  */
 export function ilustracio(tipus, zona, t, ctx, k, zonesFoto) {
-  if (tipus === 'banderes') return banderes(zona, t);
-  if (tipus === 'casa') return casa(zona, t, { k });
-  if (tipus === 'foto') {
+  if (tipus === 'galeria' || tipus === 'foto') {
     const z = { id: 'principal', ...zona };
     zonesFoto.push(z);
-    return fotoRiso(z, ctx.fotos?.principal, { id: 'foto-principal' });
+    if (ctx.fotos?.principal) return fotoRiso(z, ctx.fotos.principal, { id: 'foto-principal' });
+    // encara sense foto: una trama de mig to ocupa el lloc (l'editor avisa que cal pujar-la)
+    return defsMigTo(t, k, 'mig-to-foto') + el('rect', { x: zona.x, y: zona.y, width: zona.w, height: zona.h, fill: 'url(#mig-to-foto)', 'data-il': 'espera-foto' });
   }
   return '';
 }
@@ -36,7 +37,8 @@ export function ajustaICompon(f, t, construeix) {
   for (let e = 1; e >= 0.6 - 1e-9; e -= 0.05) {
     const zonesFoto = [];
     const blocs = construeix(e, area, zonesFoto).filter(Boolean);
-    const r = reparteix(blocs, area, { buitMin: Math.round(f.h * 0.012), buitMax: f.h * 0.06 });
+    // el que sobre després dels blocs flexibles es reparteix entre tots els buits (mai un sol buit gran)
+    const r = reparteix(blocs, area, { buitMin: Math.round(f.h * 0.012) });
     const noCap = blocs.filter((b) => b.cap === false).length;
     ultim = { r, noCap, zonesFoto, e };
     if (!r.avisos.length && !noCap) break;

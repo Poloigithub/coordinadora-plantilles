@@ -131,8 +131,8 @@ async function inici() {
     /** Per a la prova de paritat: el PNG retallat tal com ix del model. */
     retallPng: async () => (foto.retallat ? aBase64(new Uint8Array(await foto.retallat.arrayBuffer())) : null),
     /** Processa un PNG ja retallat (sense passar pel model) i torna la tinta a resolució de treball, sense transformar. */
-    tintaDirecta: async (b64) => {
-      await foto.carrega(new File([deBase64(b64)], 'retall.png', { type: 'image/png' }), { mantenirFons: true });
+    tintaDirecta: async (b64, { fonsBlanc = false } = {}) => {
+      await foto.carrega(new File([deBase64(b64)], 'retall.png', { type: 'image/png' }), { mantenirFons: true, fonsBlanc });
       await foto.ajusta({});
       const { w, h } = foto.mida;
       const c = await foto.crida('trama', { zona: { x: 0, y: 0, w, h }, opcions: { k: 1, ajust: 'contain', celaBase: 6, ampleRef: w, angle: 45 } });

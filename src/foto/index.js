@@ -38,7 +38,7 @@ export class FotoRiso {
   }
 
   /** Carrega una foto. Sense `mantenirFons`, retalla el fons (la primera vegada descarrega el model). */
-  async carrega(fitxer, { mantenirFons = false, onProgres } = {}) {
+  async carrega(fitxer, { mantenirFons = false, onProgres, fonsBlanc = false, ajust } = {}) {
     // cada càrrega anul·la l'anterior: si n'arriba una altra mentre retallem, esta no escriu res
     const meua = (this.generacio = (this.generacio ?? 0) + 1);
     const anullada = () => meua !== this.generacio;
@@ -59,9 +59,9 @@ export class FotoRiso {
       bitmap.close();
       throw new CarregaAnullada();
     }
-    const mida = await this.crida('prepara', { bitmap }, [bitmap]);
+    const mida = await this.crida('prepara', { bitmap, fonsBlanc }, [bitmap]);
     if (anullada()) throw new CarregaAnullada();
-    this.ajust = mantenirFons ? 'cover' : 'contain';
+    this.ajust = ajust ?? (mantenirFons ? 'cover' : 'contain');
     this.mida = mida;
     this.paramsTo = null;
     return this.mida;

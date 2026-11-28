@@ -10,12 +10,13 @@ import { muntaSelectorTema } from './selector-tema.js';
 import { muntaCampFoto, gestosFoto } from './camp-foto.js';
 import { FotoRiso, CarregaAnullada } from '../foto/index.js';
 import { svgAImatge, svgsAPdf, zip, nomFitxer, descarrega, midaImatge } from '../export/exporta.js';
+import { GALERIA, imatgeGaleria } from '../galeria.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const CLAU_DESAT = 'coordinadora-editor-v1';
 
-const NOMS_IL = { casa: 'Casa', banderes: 'Banderes', foto: 'Foto en riso', cap: 'Sense imatge' };
+const NOMS_IL = { galeria: 'Galeria', foto: 'Puja una foto', cap: 'Sense imatge' };
 const TEXT_AVIS = {
   desborda: 'No cap tot: escurça algun text o tria un format més alt.',
   'no-cap': 'Algun text no cap ni a la mida mínima: escurça’l.',
@@ -90,14 +91,38 @@ function escriuUrl() {
 // ---------- Foto ----------
 
 const foto = new FotoRiso();
-let fotoCarregada = false;
 let campFoto = null;
+// què hi ha carregat ara en el motor de riso: 'galeria:<id>', 'usuari' o res
+let carregat = null;
+let fitxerUsuari = null;
+let fonsUsuari = false;
+const clauImatge = () => (d_il() === 'galeria' ? `galeria:${opcionsP().imatge ?? GALERIA[0].id}` : d_il() === 'foto' ? 'usuari' : null);
+const fotoCarregada = () => carregat !== null && carregat === clauImatge();
+
+/** Carrega en el motor la imatge que toca (galeria o foto pujada), si no hi és ja. */
+async function asseguraImatge() {
+  const clau = clauImatge();
+  if (!clau || clau === carregat) return;
+  if (clau === 'usuari') {
+    if (fitxerUsuari) await carregaFoto(fitxerUsuari, fonsUsuari, { refrescar: false });
+    return;
+  }
+  const g = imatgeGaleria(clau.slice('galeria:'.length));
+  const blob = await fetch(new URL(`galeria/${g.fitxer}`, document.baseURI)).then((r) => r.blob());
+  try {
+    await foto.carrega(blob, { mantenirFons: true, fonsBlanc: g.fonsBlanc, ajust: g.ajust });
+    carregat = clau;
+    campFoto?.mostraControls();
+  } catch (e) {
+    if (!(e instanceof CarregaAnullada)) throw e;
+  }
+}
 const densitatPrevi = (formatId) => (FORMATS[formatId].tipus === 'impres' || FORMATS[formatId].layoutDe ? 2 : 1);
 const densitatExport = (formatId, layout) => midaImatge(formatId).w / layout.w;
 
 async function capaFoto(r, k) {
   const zona = r.zonesFoto[0];
-  if (!fotoCarregada || !zona || !campFoto) return null;
+  if (!fotoCarregada() || !zona || !campFoto) return null;
   return foto.png(zona, { params: campFoto.params, col: campFoto.col, k, color: r.tema.photoInk });
 }
 
@@ -130,11 +155,12 @@ async function refresca() {
       pendent = false;
       escriuUrl();
       desa();
+      await asseguraImatge();
       const r = await dibuixa(S.edita, S.format);
       ultim = r;
       $('previ').innerHTML = r.svg;
       const avisos = [...r.avisos, ...(await avisosDeRender(r))];
-      if (d_il() === 'foto' && !fotoCarregada) avisos.push({ tipus: 'sense-foto' });
+      if (d_il() === 'foto' && !fotoCarregada()) avisos.push({ tipus: 'sense-foto' });
       $('avisos').innerHTML = avisos
         .map((a) => {
           if (a.tipus === 'sense-foto') return '<p class="avis-suau">Puja una foto en el pas 2.</p>';
@@ -192,27 +218,41 @@ function pintaFormats() {
 
 function pintaIlustracions() {
   const llista = P().il_lustracions;
+  const senseImatge = llista.length === 1 && llista[0] === 'cap';
+  const il = d_il();
+  $('ilustracions').hidden = senseImatge;
+  $('sense-imatge').hidden = !senseImatge;
   $('ilustracions').innerHTML = llista.map((id) => `<button type="button" data-il="${id}">${NOMS_IL[id]}</button>`).join('');
-  marcaSeg($('ilustracions'), 'il', d_il());
-  $('camp-foto').hidden = d_il() !== 'foto';
-  if (d_il() === 'foto' && !campFoto) {
+  marcaSeg($('ilustracions'), 'il', il);
+  // graella de la galeria
+  $('galeria').hidden = il !== 'galeria';
+  const actual = opcionsP().imatge ?? GALERIA[0].id;
+  $('galeria').innerHTML = GALERIA.map(
+    (g) => `<button type="button" data-imatge="${g.id}" aria-pressed="${g.id === actual}"><img src="galeria/mini/${g.id}.jpg" alt="" loading="lazy" width="160" height="110"><span>${esc(g.nom)}</span></button>`,
+  ).join('');
+  // controls del riso: per a la galeria i per a la foto pujada (la pujada només amb «Puja una foto»)
+  $('camp-foto').hidden = il !== 'foto' && il !== 'galeria';
+  $('camp-foto').dataset.mode = il;
+  if (!campFoto) {
     campFoto = muntaCampFoto($('camp-foto'), {
       fitxer: (f, mantenir) => carregaFoto(f, mantenir),
-      fons: (mantenir) => foto.original && carregaFoto(foto.original, mantenir),
+      fons: (mantenir) => fitxerUsuari && carregaFoto(fitxerUsuari, mantenir),
       params: programa,
       col: programa,
     });
   }
 }
 
-async function carregaFoto(f, mantenirFons) {
-  fotoCarregada = false;
+async function carregaFoto(f, mantenirFons, { refrescar = true } = {}) {
+  fitxerUsuari = f;
+  fonsUsuari = mantenirFons;
+  if (carregat === 'usuari') carregat = null;
   window.__editor.fotoProcessada = false;
   try {
     await foto.carrega(f, { mantenirFons, onProgres: (p) => campFoto.progres(p) });
-    fotoCarregada = true;
+    carregat = 'usuari';
     campFoto.mostraControls();
-    await refresca();
+    if (refrescar) await refresca();
     campFoto.progres({});
     window.__editor.fotoProcessada = true;
   } catch (e) {
@@ -385,6 +425,13 @@ function enllaça() {
     pintaIlustracions();
     programa();
   });
+  $('galeria').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-imatge]');
+    if (!b) return;
+    S.opcions[S.plantilla] = { ...(S.opcions[S.plantilla] ?? {}), imatge: b.dataset.imatge };
+    marcaSeg($('galeria'), 'imatge', b.dataset.imatge);
+    programa();
+  });
   $('idiomes').addEventListener('click', (e) => {
     const b = e.target.closest('[data-idioma]');
     if (!b) return;
@@ -456,7 +503,7 @@ function enllaça() {
   });
   gestosFoto($('previ'), {
     svg: () => $('previ').querySelector('svg'),
-    zona: () => (fotoCarregada ? ultim?.zonesFoto[0] : null),
+    zona: () => (fotoCarregada() ? ultim?.zonesFoto[0] : null),
     col: () => campFoto.col,
     onCol: (c) => {
       campFoto.posaCol(c);
@@ -482,6 +529,11 @@ async function inici() {
   Object.defineProperty(window.__editor, 'estat', { get: () => structuredClone(S) });
   Object.assign(window.__editor, {
     ultim: () => ultim,
+    /** Per a les proves: espera que no quede cap redibuixat pendent. */
+    espera: async () => {
+      await new Promise((r) => requestAnimationFrame(() => r()));
+      while (enCurs || rafPendent || pendent) await new Promise((r) => setTimeout(r, 20));
+    },
     /** Per a les proves: el que es baixaria, sense baixar-ho. */
     arxius: async (formatId = S.format, sortida = S.sortida) =>
       Promise.all(

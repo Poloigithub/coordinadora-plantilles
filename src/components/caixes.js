@@ -134,3 +134,58 @@ export function adhesiu(f, area, t, { titol, frase }) {
     },
   };
 }
+
+/**
+ * Franja d'una sola línia: hora enorme a l'esquerra i lloc + data a la dreta (model «Pel dret a l'habitatge»).
+ */
+export function franja(f, area, t, { hora, lloc, data }, { e = 1 } = {}) {
+  const k = f.w / 794;
+  const bg = t.box1Bg;
+  const fg = t.box1Fg;
+  const minim = midaMinimaText(fg, bg, f);
+  const pad = Math.round(18 * k);
+  const tHora = majuscules(hora).replace('H', 'h');
+  const ampleHora = tHora ? (area.w - 2 * pad) * 0.38 : 0;
+  const fHora = autofit(tHora || ' ', { ampleMax: ampleHora, max: 130 * k * e, min: minim * 2 });
+  const capHora = tHora ? fHora.mida * metriques(900).majuscula : 0;
+  const xDreta = area.x + pad + (tHora ? ampleHora + pad : 0);
+  const ampleDreta = area.x + area.w - pad - xDreta;
+  const tLloc = majuscules(lloc);
+  const mLloc = Math.max(minim, 38 * k * e);
+  const linLloc = tLloc ? partix(tLloc, { ampleMax: ampleDreta, mida: mLloc, pes: 900, espaiat: -0.02 }) : [];
+  const tData = majuscules(data);
+  const fData = autofit(tData || ' ', { ampleMax: ampleDreta, max: Math.max(minim, 24 * k * e), min: minim, pes: 800, espaiat: 0.02 });
+  const linData = !tData ? [] : fData.cap ? [tData] : partix(tData, { ampleMax: ampleDreta, mida: fData.mida, pes: 800, espaiat: 0.02 });
+  const capLloc = mLloc * metriques(900).majuscula;
+  const pasLloc = mLloc * 0.98;
+  const capData = fData.mida * metriques(800).majuscula;
+  const pasData = fData.mida * 1.12;
+  const sep = 12 * k;
+  const hDreta =
+    (linLloc.length ? capLloc + pasLloc * (linLloc.length - 1) : 0) +
+    (linData.length ? (linLloc.length ? sep * 1.3 : 0) + capData + pasData * (linData.length - 1) : 0);
+  const h = Math.max(capHora, hDreta) + 2 * pad;
+  const cap =
+    fHora.cap &&
+    linLloc.every((l) => amplada(l, { mida: mLloc, espaiat: -0.02 }) <= ampleDreta + 0.5) &&
+    linData.every((l) => amplada(l, { pes: 800, mida: fData.mida, espaiat: 0.02 }) <= ampleDreta + 0.5);
+  return {
+    h,
+    cap,
+    dibuixa: (y) => {
+      const out = [el('rect', { x: area.x, y, width: area.w, height: h, fill: bg })];
+      if (tHora) out.push(text(area.x + pad, y + (h + capHora) / 2, tHora, { mida: fHora.mida, espaiat: -0.03, color: fg, sobre: bg }));
+      let yy = y + (h - hDreta) / 2;
+      if (linLloc.length) {
+        yy += capLloc;
+        linLloc.forEach((l, i) => out.push(text(xDreta, yy + i * pasLloc, l, { mida: mLloc, espaiat: -0.02, color: fg, sobre: bg })));
+        yy += pasLloc * (linLloc.length - 1) + sep * 1.3;
+      }
+      if (linData.length) {
+        yy += capData;
+        linData.forEach((l, i) => out.push(text(xDreta, yy + i * pasData, l, { pes: 800, mida: fData.mida, espaiat: 0.02, color: fg, sobre: bg })));
+      }
+      return out.join('');
+    },
+  };
+}

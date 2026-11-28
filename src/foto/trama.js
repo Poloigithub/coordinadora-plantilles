@@ -102,7 +102,36 @@ export function mapaZona(to, zona, col = {}, ajust = 'cover') {
  */
 export function tramaZona(to, zona, { col, ajust, k = 1, celaBase = 6, ampleRef = 1100, angle, color }) {
   const desti = { w: Math.round(zona.w * k), h: Math.round(zona.h * k) };
-  const mapa = multiplica(escala(k), mapaZona(to, zona, col, ajust));
+  let mapa = multiplica(escala(k), mapaZona(to, zona, col, ajust));
   const cela = ((celaBase * zona.w) / ampleRef) * k;
-  return { desti, cela, rgba: trama(to, { desti, mapa, cela, angle, color }) };
+  // Si la foto es mostra molt més menuda que el seu mapa de to, primer es redueix (mitjana 2×2)
+  // fins a una resolució semblant a la de destí; si no, la trama mostreja a salts i ix soroll.
+  const pxDesti = Math.sqrt(Math.abs(mapa[0] * mapa[3] - mapa[1] * mapa[2])); // px de destí per px de la foto
+  let font = to;
+  let factor = 1;
+  while (pxDesti * factor < 0.6 && font.w > 64 && font.h > 64) {
+    font = reduccio(font);
+    factor *= 2;
+  }
+  if (factor > 1) mapa = multiplica(mapa, escala(factor));
+  return { desti, cela, rgba: trama(font, { desti, mapa, cela, angle, color }) };
+}
+
+/** Meitat de resolució: mitjana de la foscor i majoria de la màscara (amb memòria cau). */
+function reduccio(to) {
+  if (to._meitat) return to._meitat;
+  const w = Math.floor(to.w / 2);
+  const h = Math.floor(to.h / 2);
+  const fosc = new Float32Array(w * h);
+  const mascara = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = 2 * x + 2 * y * to.w;
+      const j = i + to.w;
+      fosc[x + y * w] = (to.fosc[i] + to.fosc[i + 1] + to.fosc[j] + to.fosc[j + 1]) / 4;
+      mascara[x + y * w] = to.mascara[i] + to.mascara[i + 1] + to.mascara[j] + to.mascara[j + 1] >= 2 ? 1 : 0;
+    }
+  }
+  to._meitat = { w, h, fosc, mascara };
+  return to._meitat;
 }

@@ -7,10 +7,10 @@ let prep = null;
 let to = null;
 
 const ordres = {
-  async prepara({ bitmap, ample }) {
+  async prepara({ bitmap, ample, fonsBlanc }) {
     const { rgba, w, h } = aTreball(bitmap, ample ?? PARAMS_RISO.ample);
     bitmap.close?.();
-    prep = preparaFoto(rgba, w, h);
+    prep = preparaFoto(rgba, w, h, PARAMS_RISO, { fonsBlanc });
     to = null;
     return { w, h };
   },

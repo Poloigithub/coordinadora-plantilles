@@ -49,8 +49,8 @@ export default {
       { clau: 'lloc2', etiqueta: 'Lloc', tipus: 'text', max: 60 },
     ] },
   ],
-  il_lustracions: ['banderes', 'foto', 'cap'],
-  opcions: { ilustracio: 'banderes', segonaCaixa: true },
+  il_lustracions: ['galeria', 'foto', 'cap'],
+  opcions: { ilustracio: 'galeria', imatge: 'colom-volant', segonaCaixa: true },
   exemple: {
     va: {
       context: 'Fins a la manifestació',
@@ -93,7 +93,7 @@ export default {
         h: 0,
         dibuixa: (y, h) => {
           const zona = { x: area.x, y, w: area.w, h };
-          const il = d.ilustracio ?? 'banderes';
+          const il = d.ilustracio ?? 'galeria';
           const ambIl = il !== 'cap';
           const costat = ambIl && zona.w / zona.h > 1.15;
           const zIl = !ambIl ? null : costat ? { ...zona, w: zona.w * 0.5 } : { ...zona, h: zona.h * 0.56 };
