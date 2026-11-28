@@ -34,8 +34,9 @@ export default {
   camps: [
     { clau: 'context', etiqueta: 'Context (frase curta de dalt)', tipus: 'text', max: 60 },
     { clau: 'titular', etiqueta: 'Titular', tipus: 'area', max: 80, ajuda: 'El que poses *entre asteriscs* va a la banda.' },
-    { clau: 'data3d', etiqueta: 'Data o número en 3D', tipus: 'text', max: 6 },
-    { clau: 'frase', etiqueta: 'Frase davall de la data', tipus: 'text', max: 40 },
+    { clau: 'ambData3d', etiqueta: 'Data o número en 3D (11N, 1M…)', tipus: 'interruptor' },
+    { grup: 'Data en 3D', si: (d) => d.ambData3d, claus: [{ clau: 'data3d', etiqueta: 'Data o número', tipus: 'text', max: 6 }] },
+    { clau: 'frase', etiqueta: 'Frase al costat de la data', tipus: 'text', max: 40 },
     { clau: 'data', etiqueta: 'Data completa', tipus: 'text', max: 50 },
     { grup: 'Caixa 1', claus: [
       { clau: 'hora1', etiqueta: 'Hora', tipus: 'text', max: 8 },
@@ -50,7 +51,7 @@ export default {
     ] },
   ],
   il_lustracions: ['galeria', 'foto', 'cap'],
-  opcions: { ilustracio: 'galeria', imatge: 'colom-volant', segonaCaixa: true },
+  opcions: { ilustracio: 'galeria', imatge: 'colom-volant', segonaCaixa: true, ambData3d: true },
   exemple: {
     va: {
       context: 'Fins a la manifestació',
@@ -87,49 +88,65 @@ export default {
       const caixes = [{ hora: d.hora1, etiqueta: d.etiqueta1, lloc: d.lloc1 }];
       if (d.segonaCaixa && (d.hora2 || d.etiqueta2)) caixes.push({ hora: d.hora2, etiqueta: d.etiqueta2, lloc: d.lloc2 });
 
-      // bloc central: il·lustració + data 3D; s'emporta l'espai que sobra
-      const central = {
-        flex: { min: area.h * 0.2 * e, max: area.h * 0.62 },
-        h: 0,
-        dibuixa: (y, h) => {
-          const zona = { x: area.x, y, w: area.w, h };
-          const il = d.ilustracio ?? 'galeria';
-          const ambIl = il !== 'cap';
-          const costat = ambIl && zona.w / zona.h > 1.15;
-          const zIl = !ambIl ? null : costat ? { ...zona, w: zona.w * 0.5 } : { ...zona, h: zona.h * 0.56 };
-          const zData = !ambIl
-            ? zona
-            : costat
-              ? { x: zona.x + zona.w * 0.52, y: zona.y, w: zona.w * 0.48, h: zona.h }
-              : { x: zona.x, y: zona.y + zona.h * 0.58, w: zona.w, h: zona.h * 0.42 };
-          const out = [];
-          if (zIl) out.push(ilustracio(il, zIl, c, ctx, k, zonesFoto));
-          // grup de la data: 3D + frase + data completa, centrat en vertical a la seua zona
-          const fr = frase(f, c, d.frase, { x: zData.x, ample: zData.w, max: 46 * k * e });
-          const dt = frase(f, c, d.data, { x: zData.x, ample: zData.w, max: 24 * k * e, pes: 800, espaiat: 0.02 });
-          const sep = 14 * k * e;
-          const textos = pila([fr, dt], sep * 0.7);
-          const hText = textos ? textos.h + sep * 1.4 : 0;
-          if (d.data3d) {
-            const mida = midaData3d(d.data3d, zData.w, Math.max(10, zData.h - hText), { max: 260 * k * e, k });
-            const d3 = data3d(d.data3d, 0, 0, c, { mida, k });
-            const total = d3.h + hText;
-            // al costat de les banderes, la data s'arrima a dalt (prop del titular); apilada, es centra
-            const y0 = zData.y + (costat ? 0 : Math.max(0, (zData.h - total) / 2));
-            const cx = zData.x + Math.min(zData.w, d3.w) / 2;
-            out.push(data3d(d.data3d, cx, y0 + d3.h / 2, c, { mida, k }).svg);
-            if (textos) out.push(textos.dibuixa(y0 + d3.h + sep * 1.4));
-          } else if (textos) {
-            out.push(textos.dibuixa(zData.y + (zData.h - textos.h) / 2));
-          }
-          return out.join('');
-        },
+      const il = d.ilustracio ?? 'galeria';
+      const ambIl = il !== 'cap';
+      const ambD3 = d.ambData3d !== false && !!String(d.data3d ?? '').trim();
+      const sep = 14 * k * e;
+
+      /**
+       * Fila de la data: el 3D a l'esquerra i, al costat, la frase i la data completa.
+       * Sense 3D, la frase i la data ocupen tot l'ample.
+       */
+      const filaData = (altMax) => {
+        const ampleD3 = ambD3 ? area.w * 0.46 : 0;
+        const mida = ambD3 ? midaData3d(d.data3d, ampleD3, altMax, { max: 260 * k * e, k }) : 0;
+        const d3 = ambD3 ? data3d(d.data3d, 0, 0, c, { mida, k }) : null;
+        const xText = area.x + (d3 ? d3.w + sep * 2 : 0);
+        const ampleText = area.x + area.w - xText;
+        const fr = frase(f, c, d.frase, { x: xText, ample: ampleText, max: (d3 ? 46 : 64) * k * e });
+        const dt = frase(f, c, d.data, { x: xText, ample: ampleText, max: (d3 ? 24 : 30) * k * e, pes: 800, espaiat: 0.02 });
+        const textos = pila([fr, dt], sep * 0.7);
+        const h = Math.max(d3 ? d3.h : 0, textos ? textos.h : 0);
+        if (!h) return null;
+        return {
+          h,
+          cap: textos ? textos.cap !== false : true,
+          dibuixa: (y) =>
+            (d3 ? data3d(d.data3d, area.x + d3.w / 2, y + h / 2, c, { mida, k }).svg : '') +
+            (textos ? textos.dibuixa(y + (h - textos.h) / 2) : ''),
+        };
       };
+
+      // la imatge ocupa tot l'ample i s'emporta l'espai que sobra
+      const imatge = ambIl
+        ? {
+            flex: { min: area.h * 0.18 * e, max: area.h * 0.7 },
+            h: 0,
+            dibuixa: (y, h) => ilustracio(il, { x: area.x, y, w: area.w, h }, c, ctx, k, zonesFoto),
+          }
+        : null;
+      // sense imatge, la fila de la data és la que creix (el 3D es fa més gran)
+      const fila = ambIl
+        ? filaData(area.h * 0.17 * e)
+        : (() => {
+            const base = filaData(area.h * 0.17 * e);
+            if (!base) return null;
+            return {
+              flex: { min: base.h, max: area.h * 0.5 },
+              h: 0,
+              cap: base.cap,
+              dibuixa: (y, h) => {
+                const r = filaData(h);
+                return r ? r.dibuixa(y + (h - r.h) / 2) : '';
+              },
+            };
+          })();
 
       return [
         context(f, area, c, d.context, { max: 34 * k * e }),
         titularDestacat(f, area, c, d.titular, { max: 230 * k * e }),
-        central,
+        imatge,
+        fila,
         caixes.some((x) => x.hora || x.etiqueta) ? graellaCaixes(f, area, c, caixes, { e }) : null,
         signatura(f, area, c, { max: 22 * k }),
       ];

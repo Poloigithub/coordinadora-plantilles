@@ -183,7 +183,7 @@ test('un enllaç copiat amb textos reprodueix el mateix disseny', async ({ page,
   await page.getByRole('group', { name: 'Tema' }).getByRole('radio', { name: 'Blanc' }).check();
   await espera(page);
   await page.getByLabel('Titular').fill('Bloc *combatiu*');
-  await page.getByLabel('Data o número en 3D').fill('1M');
+  await page.getByLabel('Data o número', { exact: true }).fill('1M');
   await page.waitForTimeout(200);
   await espera(page);
   await page.getByLabel('Inclou els textos que has escrit').check();
@@ -262,4 +262,37 @@ test('les sis plantilles en tots els temes: contrast, roig ≤ 25% en Blanc i re
     await page.getByLabel('Versió B/N per fotocopiar').uncheck();
     await page.getByRole('group', { name: 'Tema' }).getByRole('radio', { name: 'Roig' }).check();
   }
+});
+
+test('mobilització: es pot llevar el 3D i la imatge ocupa tot l’ample', async ({ page }) => {
+  await obri(page);
+  await tria(page, 'Plantilla', 'Mobilització');
+  const ampleImatge = () =>
+    page.evaluate(() => {
+      const svg = document.querySelector('#previ svg');
+      const r = svg.getBoundingClientRect();
+      const k = svg.viewBox.baseVal.width / r.width;
+      const im = svg.querySelector('[data-foto] image').getBoundingClientRect();
+      return { x: (im.left - r.left) * k, w: im.width * k };
+    });
+  for (const f of ['a4', 'post', 'story']) {
+    await tria(page, 'Format', nomFormat(f));
+    const area = (await import('../src/formats.js')).areaUtil((await import('../src/formats.js')).formatDeLayout(f));
+    const im = await ampleImatge();
+    expect(im.x, f).toBeCloseTo(area.x, 0);
+    expect(im.w, f).toBeCloseTo(area.w, 0);
+  }
+  await tria(page, 'Format', 'A4 vertical');
+  expect(await page.locator('#previ svg [data-il="data3d"]').count()).toBe(1);
+  await page.getByLabel('Data o número en 3D (11N, 1M…)').uncheck();
+  await espera(page);
+  expect(await page.locator('#previ svg [data-il="data3d"]').count()).toBe(0);
+  await expect(page.getByLabel('Data o número', { exact: true })).toHaveCount(0);
+  const textos = await page.locator('#previ svg text').allTextContents();
+  expect(textos).toContain('VAGA GENERAL');
+  expect(await page.locator('#avisos .avis').count()).toBe(0);
+  await page.locator('#previ svg').screenshot({ path: 'captures/editor/mobilitzacio-sense-3d-a4.png' });
+  // sense imatge i sense 3D també queda bé
+  await tria(page, 'Il·lustració', 'Sense imatge');
+  expect(await page.locator('#avisos .avis').count()).toBe(0);
 });
