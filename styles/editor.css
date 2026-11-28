@@ -1,0 +1,144 @@
+@font-face {
+  font-family: 'Archivo';
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/archivo-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Archivo';
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/archivo-800.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Archivo';
+  font-weight: 900;
+  font-display: swap;
+  src: url('/fonts/archivo-900.woff2') format('woff2');
+}
+
+:root {
+  --ground: #e63a2e;
+  --ink: #1d1e5e;
+  --paper: #f1ece2;
+  --fons-ui: #f1ece2;
+  --text-ui: #1d1e5e;
+  --vora-ui: #1d1e5e;
+  --gutter: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--fons-ui);
+  color: var(--text-ui);
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-x: hidden;
+}
+
+.capcalera {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 20px var(--gutter);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+h1 {
+  margin: 0;
+  font-weight: 900;
+  font-size: clamp(22px, 4vw, 34px);
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  line-height: 0.95;
+}
+
+h2 {
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  font-size: 20px;
+  margin: 32px 0 16px;
+}
+
+.estat {
+  margin: 0;
+  font-weight: 800;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+main {
+  padding: 0 var(--gutter) 48px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.graella {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.graella figure {
+  margin: 0;
+}
+
+.graella svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  outline: 2px solid var(--vora-ui);
+}
+
+.graella figcaption {
+  margin-top: 8px;
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.avis {
+  color: #fff;
+  background: var(--ink);
+  padding: 2px 6px;
+}
+
+.paleta {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.paleta li {
+  padding: 14px 16px;
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: 15px;
+  min-width: 150px;
+}
+
+.paleta small {
+  display: block;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
