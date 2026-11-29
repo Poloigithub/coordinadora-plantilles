@@ -4,3 +4,6 @@ test-results/
 playwright-report/
 captures/
 .DS_Store
+# el skill «estil-coordinadora» és local: no es puja al repo
+skill/
+scripts/skill-plantilles.mjs
