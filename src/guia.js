@@ -196,6 +196,12 @@ async function peces() {
       peca($('.peca', fig), 'mobilitzacio', 'post', { ...temes[fig.dataset.tema], idioma: 'va', logo: 'peu' }, colom),
     ),
   );
+  const edifici = { src: './galeria/riso/edifici-grua.png', ajust: 'cover' };
+  await Promise.all(
+    $$('#exemple-habitatge [data-tema]').map((fig) =>
+      peca($('.peca', fig), 'convocatoria', 'a4', { ...temes[fig.dataset.tema], idioma: 'va', logo: 'peu' }, edifici),
+    ),
+  );
   await peca($('#us-xerrada'), 'xerrada', 'post', { tema: 'roig', idioma: 'va', logo: 'peu' }, { src: './galeria/riso/colom-posat.png', ajust: 'contain' });
   await peca($('#us-convocatoria'), 'convocatoria', 'post', { tema: 'blanc', idioma: 'va', logo: 'capcalera' }, { src: './galeria/riso/coloms-neu.png', ajust: 'cover' });
 

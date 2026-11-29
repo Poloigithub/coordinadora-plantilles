@@ -13,9 +13,14 @@ test('la guia carrega, dibuixa les peces i no té scroll horitzontal', async ({ 
   expect(await page.locator('#temes-peces .peca svg').count()).toBe(4);
   expect(await page.locator('#us-xerrada svg, #us-convocatoria svg').count()).toBe(2);
   expect(await page.locator('.comp-peca svg').count()).toBe(4);
+  // exemple «Pel dret a l'habitatge» en els quatre modes, amb la foto de l'edifici
+  expect(await page.locator('#exemple-habitatge .peca svg').count()).toBe(4);
+  expect(await page.locator('#exemple-habitatge .peca svg [data-foto]').count()).toBe(4);
+  // la pancarta ja no hi és
+  expect(await page.locator('.pancarta').count()).toBe(0);
   // totes les fotos de coloms són imatges normals i s'han carregat (cap no queda buida)
   const ocells = page.locator('img.ocell');
-  expect(await ocells.count()).toBe(10);
+  expect(await ocells.count()).toBe(9);
   // (no són «lazy»: es carreguen totes encara que no es vegen; no cal fer scroll fins a elles)
   await expect
     .poll(() => ocells.evaluateAll((is) => is.filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.getAttribute('src'))))

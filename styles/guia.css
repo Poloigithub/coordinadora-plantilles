@@ -268,12 +268,6 @@ html { overflow-x: clip; }
 .avatar { width: min(260px, 80%); aspect-ratio: 1; border-radius: 50%; background: var(--roig); display: grid; place-items: center; transition: transform 0.4s; }
 .avatar:hover { transform: rotate(-8deg); }
 .avatar img { width: 60%; }
-.pancarta { margin: 40px auto 0; }
-.pancarta-dins { position: relative; aspect-ratio: 3; background: var(--roig); border-inline: 14px solid var(--blau); overflow: hidden; display: grid; align-items: center; }
-.pancarta-dins img { width: 52%; margin-left: 4%; position: relative; z-index: 1; }
-.pancarta-ocells { position: absolute; right: -6%; top: -10%; width: 58%; height: 120%; max-width: none; }
-.pancarta figcaption { margin-top: 10px; font-weight: 800; font-size: 14px; }
-.pancarta figcaption b { text-transform: uppercase; font-weight: 900; margin-right: 8px; }
 @media (max-width: 900px) { .usos { grid-template-columns: 1fr; } }
 
 /* Descàrregues */
@@ -314,3 +308,5 @@ html { overflow-x: clip; }
   .barra i { width: var(--p); transition: none; }
   [data-parallax] { transform: none !important; }
 }
+.g-subtitol { font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; font-size: clamp(22px, 2.6vw, 34px); margin: 64px auto 12px; }
+.g-entrada a { color: inherit; text-decoration-thickness: 3px; }

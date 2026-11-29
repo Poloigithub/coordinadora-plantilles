@@ -1,5 +1,5 @@
-// Galeria d'imatges ja preparades per a la foto en riso: coloms i bandades, totes CC0 (domini públic),
-// de Wikimedia Commons. Es processen amb el mateix procés que una foto pujada: prenen el color del tema,
+// Galeria d'imatges ja preparades per a la foto en riso: coloms i bandades, CC0 (domini públic) de Wikimedia Commons,
+// més l'edifici en obres (foto pròpia de la Coordinadora). Es processen amb el mateix procés que una foto pujada: prenen el color del tema,
 // passen a negre en B/N i es tornen a tramar a 300 ppp en exportar.
 //   fitxer     font a public/galeria/ (els coloms ja retallats; els cels ja passats a blanc)
 //   ajust      'contain' (sencera dins de la zona) o 'cover' (omple la zona)
@@ -47,6 +47,14 @@ export const GALERIA = [
     ajust: 'cover',
     fonsBlanc: false,
     origen: 'https://commons.wikimedia.org/wiki/File:Columba_livia_Krak%C3%B3w_01.jpg',
+  },
+  {
+    id: 'edifici-grua',
+    nom: 'Edifici en obres',
+    fitxer: 'edifici-grua.jpg',
+    ajust: 'cover',
+    fonsBlanc: false,
+    origen: 'Foto de la Coordinadora (cel passat a blanc)',
   },
 ];
 

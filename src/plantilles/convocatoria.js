@@ -20,7 +20,7 @@ export default {
     ...CAMPS_QR,
   ],
   il_lustracions: ['galeria', 'foto', 'cap'],
-  opcions: { ilustracio: 'galeria', imatge: 'coloms-neu' },
+  opcions: { ilustracio: 'galeria', imatge: 'edifici-grua' },
   exemple: {
     va: {
       titular: 'Pel dret a *l’habitatge*',

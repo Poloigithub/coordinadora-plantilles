@@ -54,6 +54,45 @@ function ampladaUnitats(f, t) {
   return x;
 }
 
+/**
+ * Text → traçat SVG (atribut `d`) amb el mateix avanç, kerning i espaiat que la mesura.
+ * Per a les exportacions d'imatge: així no depenem que el navegador carregue les fonts dins de l'SVG.
+ */
+export function camiText(t, { x = 0, y = 0, pes = 900, mida = 100, espaiatPx = 0, ancora = 'start' } = {}) {
+  const f = font(pes);
+  const glifs = [...String(t ?? '')].map((ch) => f.charToGlyph(ch));
+  const kern = taulesKern(f);
+  const k = mida / f.unitsPerEm;
+  const total = ampladaUnitats(f, String(t ?? '')) * k + espaiatPx * Math.max(0, glifs.length - 1);
+  let cx = x - (ancora === 'middle' ? total / 2 : ancora === 'end' ? total : 0);
+  const trossos = [];
+  for (let i = 0; i < glifs.length; i++) {
+    const d = traçatGlif(glifs[i], cx, y, k);
+    if (d) trossos.push(d);
+    cx += (glifs[i].advanceWidth || 0) * k + espaiatPx;
+    if (i < glifs.length - 1) {
+      cx += (kern ? f.position.getKerningValue(kern, glifs[i].index, glifs[i + 1].index) : f.getKerningValue(glifs[i], glifs[i + 1])) * k;
+    }
+  }
+  return trossos.join('');
+}
+
+// Traçat d'un glif a mà (el toPathData d'opentype.js trau NaN en alguns glifs segons la posició).
+const n2 = (v) => +v.toFixed(2);
+function traçatGlif(glif, ox, oy, k) {
+  const ordres = glif.path?.commands ?? [];
+  let d = '';
+  for (const c of ordres) {
+    const X = (v) => n2(ox + v * k);
+    const Y = (v) => n2(oy - v * k);
+    if (c.type === 'M' || c.type === 'L') d += `${c.type}${X(c.x)} ${Y(c.y)}`;
+    else if (c.type === 'Q') d += `Q${X(c.x1)} ${Y(c.y1)} ${X(c.x)} ${Y(c.y)}`;
+    else if (c.type === 'C') d += `C${X(c.x1)} ${Y(c.y1)} ${X(c.x2)} ${Y(c.y2)} ${X(c.x)} ${Y(c.y)}`;
+    else if (c.type === 'Z') d += 'Z';
+  }
+  return d.includes('NaN') ? '' : d;
+}
+
 export const majuscules = (s) => String(s ?? '').toLocaleUpperCase(llengua);
 
 /** Amplada (px) d'una línia de text. `espaiat` en em. */
@@ -126,6 +165,8 @@ export function text(x, y, contingut, { pes = 900, mida, espaiat = 0, color, sob
       'text-anchor': ancora === 'start' ? undefined : ancora,
       fill: color,
       'data-sobre': sobre,
+      // amplada mesurada amb el nostre motor: el PDF la fa servir com a textLength (jsPDF no fa kerning ni letter-spacing)
+      'data-ample': contingut ? +amplada(contingut, { pes, mida, espaiat }).toFixed(2) : undefined,
       ...extra,
     },
     esc(contingut),

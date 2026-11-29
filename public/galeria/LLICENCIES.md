@@ -10,6 +10,7 @@ Les hem retallat, reduït i, en els cels i la neu, passat el fons a blanc perqu�
 | Colom volant | `colom-volant.png` | [File:Pigeons flying over Swayambhunath Stupa.jpg](https://commons.wikimedia.org/wiki/File:Pigeons_flying_over_Swayambhunath_Stupa.jpg) |
 | Bandada | `bandada.jpg` | [File:Birds flying 2023.jpg](https://commons.wikimedia.org/wiki/File:Birds_flying_2023.jpg) |
 | Coloms a la neu | `coloms-neu.jpg` | [File:Columba livia Kraków 01.jpg](https://commons.wikimedia.org/wiki/File:Columba_livia_Krak%C3%B3w_01.jpg) |
+| Edifici en obres | `edifici-grua.jpg` | Foto pròpia de la Coordinadora (cedida per a les plantilles); cel passat a blanc |
 
 - `riso/` — cada imatge ja en riso (tinta blava sobre transparent, 1100 px d'ample), per a usar-la fora de l'editor.
 - `mini/` — miniatures del selector.
